@@ -80,6 +80,7 @@ export(rotular)
 export(scores)
 export(tendencia_regiao)
 export(treinar_floresta)
+export(validar_demo)
 importFrom(rlang,
   .data,
   .env

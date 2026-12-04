@@ -22,10 +22,17 @@ Acessa \code{analytics.ranking_escola}, com o valor de cada indicador por
 escola e rede, além das posições (município, estado e nacional). A
 consulta é preguiçosa; materialize com \code{\link[tibble:as_tibble]{as_tibble()}}.
 }
+\details{
+Para rankings por município/etapa/rede/ano com saída formatada, prefira
+\code{\link[=ranking_escola]{ranking_escola()}}.
+}
 \examples{
 \dontrun{
 con <- conecta()
 indicadores(con, indicador = "infraestrutura")
 }
 
+}
+\seealso{
+\code{\link[=ranking_escola]{ranking_escola()}}
 }
