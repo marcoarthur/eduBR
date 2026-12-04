@@ -152,3 +152,24 @@ covariaveis_ivet_escola <- function(con, ano = 2025L, ano_ideb = 2023L,
     co_municipio = co_municipio
   ))
 }
+
+#' Alias para componentes do entorno escolar
+#'
+#' Alias de conveniencia para [ivet_socioeconomico()]. Veja a documentacao
+#' completa em [ivet_socioeconomico()].
+#'
+#' @inheritParams ivet_socioeconomico
+#' @return Objeto lazy de classe `eduBR_ivet`.
+#' @seealso [ivet_socioeconomico()], [ivet_contexto_socioeconomico()], [as_sf()]
+#' @export
+entorno_escola <- ivet_socioeconomico
+
+#' Alias para contexto do entorno escolar
+#'
+#' Alias de conveniencia para [ivet_contexto_socioeconomico()].
+#'
+#' @inheritParams ivet_contexto_socioeconomico
+#' @return Consulta lazy com estatisticas por componente.
+#' @seealso [ivet_contexto_socioeconomico()], [entorno_escola()]
+#' @export
+entorno_contexto <- ivet_contexto_socioeconomico
