@@ -31,7 +31,10 @@ com os componentes disponíveis, informe fontes, período, raio e metodologia.
 
 ## Pegadinhas
 - Um mesmo registro escolar pode ter vários raios; use um raio por análise.
-- `renda_resp_media` é nominal em R$/mês e pode estar indisponível.
+- `renda_resp_media` e `renda_resp_mediana` são nominais em R$/mês; ambas
+  podem estar indisponíveis. A mediana setorial é arealizada a partir dos
+  setores e ponderada pelo número estimado de responsáveis, na metodologia
+  v1.2.
 - Os componentes territoriais se referem aos setores do Censo 2022; `ano`
   identifica o cadastro escolar, não o ano de referência setorial.
 - Números grandes e códigos podem chegar como texto no JSON. Formate números

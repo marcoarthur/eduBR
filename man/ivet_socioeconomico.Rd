@@ -20,6 +20,7 @@ Objeto lazy de classe \code{eduBR_ivet}.
 }
 \description{
 Consulta preguiçosa os componentes disponíveis do bloco B do IVET para uma
-escola, ano escolar e raio. A renda e os demais valores ausentes permanecem
-\code{NA}; esta função não calcula um escore agregado.
+escola, ano escolar e raio. Inclui renda média e mediana dos responsáveis
+quando presentes na versão materializada. A renda e os demais valores
+ausentes permanecem \code{NA}; esta função não calcula um escore agregado.
 }

@@ -1,8 +1,9 @@
 # Componentes territoriais do IVET e bases escolares associadas.
 
 eduBR_ivet_componentes <- function() {
-  c("pct_analfabeto", "renda_resp_media", "pct_agua_sem_rede",
-    "pct_esgoto_inadequado", "pct_lixo_inadequado", "pct_sem_banheiro")
+  c("pct_analfabeto", "renda_resp_media", "renda_resp_mediana",
+    "pct_agua_sem_rede", "pct_esgoto_inadequado", "pct_lixo_inadequado",
+    "pct_sem_banheiro")
 }
 
 eduBR_validar_raio_ivet <- function(raio_m) {
@@ -16,8 +17,9 @@ eduBR_validar_raio_ivet <- function(raio_m) {
 #' Componentes socioeconômicos do entorno escolar
 #'
 #' Consulta preguiçosa os componentes disponíveis do bloco B do IVET para uma
-#' escola, ano escolar e raio. A renda e os demais valores ausentes permanecem
-#' `NA`; esta função não calcula um escore agregado.
+#' escola, ano escolar e raio. Inclui renda média e mediana dos responsáveis
+#' quando presentes na versão materializada. A renda e os demais valores
+#' ausentes permanecem `NA`; esta função não calcula um escore agregado.
 #'
 #' @param con Conexão criada por [conecta()].
 #' @param escola_id Código INEP da escola (8 dígitos).
