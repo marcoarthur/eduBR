@@ -9,7 +9,7 @@ eduBR_lazy <- function(x) inherits(x, "tbl_lazy")
 #' Coleta um objeto eduBR ou uma consulta lazy
 #'
 #' Materializa um objeto eduBR ou um `tbl` lazy (dbplyr) como `tibble`. Com
-#' `n`, aplica um `LIMIT` (via `head()`) antes de coletar; sem `n`, emite um
+#' `n`, aplica um limite (via `head()`) antes de coletar; sem `n`, emite um
 #' aviso de custo quando a consulta é remota.
 #'
 #' @param x Objeto eduBR ou `tbl` lazy.
@@ -35,8 +35,22 @@ coletar <- function(x, n = NULL, avisar = TRUE) {
     if (!is.numeric(n) || length(n) != 1L || is.na(n) || n < 1) {
       stop("`n` deve ser um inteiro positivo.", call. = FALSE)
     }
-    tb <- utils::head(tb, as.integer(n))
-  } else if (remoto && isTRUE(avisar)) {
+    n_int <- as.integer(n)
+    tb <- utils::head(tb, n_int)
+    out <- if (remoto) dplyr::collect(tb) else tibble::as_tibble(tb)
+    if (isTRUE(avisar) && nrow(out) == n_int) {
+      warning(
+        sprintf(
+          "Retornadas %d linha(s) (limite n = %d). Pode haver mais resultados; refine filtros ou aumente `n` se precisar de mais.",
+          nrow(out), n_int
+        ),
+        call. = FALSE
+      )
+    }
+    return(out)
+  }
+
+  if (remoto && isTRUE(avisar)) {
     warning(
       "Materializando a consulta sem limite; use `n =` ou filtre antes.",
       call. = FALSE

@@ -19,7 +19,7 @@ Um \code{tibble}.
 }
 \description{
 Materializa um objeto eduBR ou um \code{tbl} lazy (dbplyr) como \code{tibble}. Com
-\code{n}, aplica um \code{LIMIT} (via \code{head()}) antes de coletar; sem \code{n}, emite um
+\code{n}, aplica um limite (via \code{head()}) antes de coletar; sem \code{n}, emite um
 aviso de custo quando a consulta é remota.
 }
 \examples{
