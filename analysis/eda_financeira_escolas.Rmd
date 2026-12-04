@@ -1,0 +1,273 @@
+---
+title: "EDA financeira (SICONFI): mínimos de educação por recorte municipal/estadual"
+subtitle: "MDE, FUNDEB 70% e VAAT — evolução, apurados vs mínimos declarados"
+author: "eduBR — análise"
+date: "`r Sys.Date()`"
+lang: pt-BR
+output:
+  html_document:
+    toc: true
+    toc_depth: 3
+    toc_float: true
+    theme: cosmo
+    code_folding: hide
+    df_print: paged
+  pdf_document:
+    toc: true
+    toc_depth: 3
+    latex_engine: xelatex
+    df_print: tibble
+params:
+  service: edumaps
+  uf: null
+  municipio: null
+  exercicio_min: 2019
+  exercicio_max: 2024
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(
+  echo = !knitr::is_latex_output(),
+  out.width = if (knitr::is_latex_output()) "100%" else NULL,
+  dev = if (knitr::is_latex_output()) "cairo_pdf" else "png",
+  message = FALSE, warning = FALSE,
+  fig.width = 11, fig.height = 6, dpi = 120
+)
+
+library(eduBR)
+library(dplyr)
+library(tidyr)
+library(ggplot2)
+library(knitr)
+library(scales)
+
+pct_fmt <- function(x, digits = 1) {
+  ifelse(is.na(x), NA_character_,
+         paste0(formatC(100 * x, format = "f", digits = digits,
+                        big.mark = ".", decimal.mark = ","), "%"))
+}
+num_fmt <- function(x, digits = 0) {
+  ifelse(is.na(x), NA_character_,
+         formatC(x, format = "f", digits = digits, big.mark = ".",
+                 decimal.mark = ","))
+}
+```
+
+## Objetivo
+
+Esta análise exploratória (EDA) tem como objetivo **compreender a execução financeira da educação** no recorte escolhido (município ou estado), a partir dos **mínimos constitucionais reportados no SICONFI** (`clean.siconfi_minimos_educacao`).
+
+Perguntas norteadoras:
+
+- Como evoluem, ao longo dos exercícios, os indicadores **MDE**, **FUNDEB 70%**, **VAAT infantil** e **VAAT capital**?
+- Em que medidas os valores **apurados** se aproximam ou afastam dos **mínimos declarados** (quando disponíveis)?
+- Existem sinais de alerta (ex.: `pct_aplicado` abaixo do mínimo declarado) no recorte e período analisados?
+
+**Escopo e limites.** Os dados refletem o que foi declarado/apurado no SICONFI para o ente e período; não substituem a prestação de contas oficial nem indicam, sozinhos, causa de eventuais insuficiências. A granularidade é por **ente (município ou UF), exercício e bimestre**.
+
+```{r conexao}
+con <- conecta(service = params$service)
+```
+
+## Recorte e filtros
+
+```{r recorte}
+tem_municipio <- !is.null(params$municipio) && nzchar(as.character(params$municipio))
+tem_uf <- !is.null(params$uf) && nzchar(as.character(params$uf))
+
+if (tem_municipio && tem_uf) {
+  stop("Informe apenas um recorte: `municipio` OU `uf` (não ambos).", call. = FALSE)
+}
+if (!tem_municipio && !tem_uf) {
+  stop("Informe ao menos um recorte: defina `params$municipio` (código IBGE 7 dígitos) ou `params$uf` (UF).", call. = FALSE)
+}
+
+ex_min <- as.integer(params$exercicio_min)
+ex_max <- as.integer(params$exercicio_max)
+exercicios <- seq.int(ex_min, ex_max)
+
+if (tem_municipio) {
+  ente_alvo <- as.character(params$municipio)
+  esfera_alvo <- "M"
+  rotulo_recorte <- paste0("Município (IBGE ", ente_alvo, ")")
+} else {
+  ente_alvo <- toupper(as.character(params$uf))
+  esfera_alvo <- "E"
+  rotulo_recorte <- paste0("Estado (UF ", ente_alvo, ")")
+}
+
+tibble::tibble(
+  recorte = rotulo_recorte,
+  esfera = esfera_alvo,
+  ente = ente_alvo,
+  exercicios = paste(range(exercicios), collapse = "–")
+)
+```
+
+## Extração dos dados (SICONFI mínimos)
+
+```{r extracao}
+# Busca base (município via API; para UF filtramos depois por esfera/ente)
+base_lazy <- financas_minimos_educacao(
+  con,
+  municipio = if (tem_municipio) ente_alvo else NULL,
+  exercicio = exercicios
+)
+
+df <- base_lazy |>
+  dplyr::collect() |>
+  dplyr::mutate(
+    ente = as.character(ente),
+    esfera = as.character(esfera),
+    indicador = as.character(indicador),
+    exercicio = as.integer(exercicio),
+    bimestre = as.integer(bimestre)
+  )
+
+# Se recorte é UF, a API pode ter trazido ruído; garante filtro correto
+df <- df |>
+  dplyr::filter(ente == .env$ente_alvo, esfera == .env$esfera_alvo)
+
+if (nrow(df) == 0) {
+  stop(
+    paste0(
+      "Nenhum registro encontrado para o recorte ",
+      rotulo_recorte, " nos exercícios ", ex_min, "–", ex_max, "."
+    ),
+    call. = FALSE
+  )
+}
+
+df
+```
+
+## Visão geral do recorte
+
+```{r visao-geral}
+resumo_base <- df |>
+  dplyr::summarise(
+    registros = dplyr::n(),
+    exercicios = paste(sort(unique(exercicio)), collapse = ", "),
+    indicadores = paste(sort(unique(indicador)), collapse = ", "),
+    bimestres = paste(sort(unique(bimestre)), collapse = ", ")
+  )
+
+knitr::kable(resumo_base, caption = "Cobertura dos dados extraídos")
+
+# Tabela ampla: por exercício e indicador (último bimestre disponível no recorte)
+ultimo_bim <- df |>
+  dplyr::group_by(exercicio, indicador) |>
+  dplyr::summarise(bimestre_ref = max(bimestre), .groups = "drop")
+
+df_ultimo <- df |>
+  dplyr::inner_join(ultimo_bim, by = c("exercicio", "indicador", "bimestre" = "bimestre_ref")) |>
+  dplyr::arrange(exercicio, indicador)
+
+df_ultimo |>
+  dplyr::select(exercicio, indicador, bimestre, pct_aplicado, valor_apurado, minimo_declarado, simplificado) |>
+  dplyr::mutate(
+    pct_aplicado = pct_fmt(pct_aplicado),
+    valor_apurado = num_fmt(valor_apurado, 2),
+    minimo_declarado = num_fmt(minimo_declarado, 2)
+  ) |>
+  knitr::kable(caption = "Resumo por exercício e indicador (último bimestre do recorte)")
+```
+
+## Evolução temporal
+
+### Percentual aplicado (%)
+
+```{r grafico-pct, fig.height=6}
+df |>
+  dplyr::filter(!is.na(pct_aplicado)) |>
+  dplyr::mutate(
+    indicador = factor(indicador,
+      levels = c("mde", "fundeb_70", "vaat_infantil", "vaat_capital"),
+      labels = c("MDE", "FUNDEB 70%", "VAAT infantil", "VAAT capital")
+    )
+  ) |>
+  ggplot(aes(x = exercicio, y = pct_aplicado, group = indicador, color = indicador)) +
+  geom_line(linewidth = 0.8) +
+  geom_point(size = 1.8) +
+  scale_y_continuous(labels = percent_format(accuracy = 0.1, decimal.mark = ",")) +
+  scale_x_continuous(breaks = sort(unique(df$exercicio))) +
+  labs(
+    title = paste("Percentual aplicado por indicador —", rotulo_recorte),
+    x = "Exercício",
+    y = "% aplicado",
+    color = "Indicador"
+  ) +
+  theme_minimal(base_size = 12)
+```
+
+### Valores apurados (R$)
+
+```{r grafico-valores, fig.height=6}
+df |>
+  dplyr::filter(!is.na(valor_apurado)) |>
+  dplyr::mutate(
+    indicador = factor(indicador,
+      levels = c("mde", "fundeb_70", "vaat_infantil", "vaat_capital"),
+      labels = c("MDE", "FUNDEB 70%", "VAAT infantil", "VAAT capital")
+    )
+  ) |>
+  ggplot(aes(x = exercicio, y = valor_apurado, group = indicador, color = indicador)) +
+  geom_line(linewidth = 0.8) +
+  geom_point(size = 1.8) +
+  scale_y_continuous(labels = label_number(big.mark = ".", decimal.mark = ",")) +
+  scale_x_continuous(breaks = sort(unique(df$exercicio))) +
+  labs(
+    title = paste("Valor apurado por indicador —", rotulo_recorte),
+    x = "Exercício",
+    y = "Valor apurado (R$)",
+    color = "Indicador"
+  ) +
+  theme_minimal(base_size = 12)
+```
+
+## Conformidade: apurado vs mínimo declarado
+
+Quando `minimo_declarado` está disponível, comparamos com `valor_apurado` (ou com `pct_aplicado` vs referência do mínimo, quando fizer sentido). Abaixo, uma visão simples por indicador e exercício (último bimestre):
+
+```{r conformidade}
+df_conf <- df_ultimo |>
+  dplyr::mutate(
+    diferenca_abs = valor_apurado - minimo_declarado,
+    diferenca_pct = dplyr::if_else(
+      !is.na(minimo_declarado) & minimo_declarado != 0,
+      (valor_apurado / minimo_declarado) - 1,
+      NA_real_
+    ),
+    abaixo_minimo = dplyr::if_else(!is.na(diferenca_abs), diferenca_abs < 0, NA)
+  )
+
+df_conf |>
+  dplyr::select(exercicio, indicador, valor_apurado, minimo_declarado, diferenca_abs, diferenca_pct, abaixo_minimo, simplificado) |>
+  dplyr::mutate(
+    valor_apurado = num_fmt(valor_apurado, 2),
+    minimo_declarado = num_fmt(minimo_declarado, 2),
+    diferenca_abs = num_fmt(diferenca_abs, 2),
+    diferenca_pct = pct_fmt(diferenca_pct, 1),
+    abaixo_minimo = dplyr::if_else(is.na(abaixo_minimo), "", ifelse(abaixo_minimo, "SIM", "não"))
+  ) |>
+  knitr::kable(caption = "Comparação valor apurado vs mínimo declarado (último bimestre por exercício)")
+
+alertas <- df_conf |>
+  dplyr::filter(isTRUE(abaixo_minimo))
+
+if (nrow(alertas) > 0) {
+  cat("**Atenção:** foram encontrados casos em que o valor apurado ficou abaixo do mínimo declarado (ver tabela acima). Investigue contexto (bimestre, simplificado, mudanças de regra) antes de conclusões.\n")
+} else {
+  cat("Nenhum caso de `valor_apurado < minimo_declarado` identificado no recorte/período com mínimo declarado disponível (último bimestre por exercício).\n")
+}
+```
+
+## Notas metodológicas e próximos passos
+
+- Os gráficos agregam por **exercício** usando o **último bimestre** disponível para cada combinação (exercício, indicador) no recorte, a fim de reduzir ruído de séries intra-ano; para análise fina, explore `bimestre` diretamente.
+- `simplificado` indica registros simplificados (quando aplicável); interprete comparações com cautela.
+- Próximos passos sugeridos: (a) cruzar com dados de matrículas/receitas por fonte (se disponíveis em outras tabelas) para contextualizar magnitude; (b) comparar recortes vizinhos (outros municípios da mesma UF) para benchmarking.
+
+```{r fechar}
+DBI::dbDisconnect(con)
+```
