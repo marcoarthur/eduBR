@@ -173,3 +173,61 @@ entorno_escola <- ivet_socioeconomico
 #' @seealso [ivet_contexto_socioeconomico()], [entorno_escola()]
 #' @export
 entorno_contexto <- ivet_contexto_socioeconomico
+
+#' Informacoes sobre o IVET no eduBR
+#'
+#' Retorna metadados da metodologia de entorno escolar (IVET) utilizada nas
+#' funcoes [ivet_socioeconomico()] e relacionadas: versao observada, referencia
+#' territorial e componentes disponiveis.
+#'
+#' @return Um `tibble` com uma linha de metadados.
+#' @export
+ivet_info <- function() {
+  tibble::tibble(
+    indicador = "IVET (componentes de entorno escolar)",
+    versao = "ivet-v1.2 (conforme dados; verificar coluna versao nas consultas)",
+    referencia_setorial = "Censo Demografico 2022 (setores censitarios)",
+    ano_escolar_referencia = "definido por nu_ano_censo nas tabelas (ex.: 2025)",
+    componentes = paste(eduBR_ivet_componentes(), collapse = ", "),
+    nota = paste0(
+      "Valores territoriais agregados por raio de influencia; nao sao medidas ",
+      "individuais de alunos. Consulte a documentacao do EduMaps/nota tecnica ",
+      "do projeto para a metodologia completa."
+    )
+  )
+}
+
+#' Gerar citacao BibTeX de objetos eduBR
+#'
+#' Gera uma entrada BibTeX simples para citar o pacote eduBR ou o IVET.
+#'
+#' @param objeto `"eduBR"` (padrao) ou `"ivet"`.
+#' @return String com entrada BibTeX.
+#' @export
+citacao <- function(objeto = "eduBR") {
+  if (!is.character(objeto) || length(objeto) != 1L) {
+    stop("`objeto` deve ser \"eduBR\" ou \"ivet\".", call. = FALSE)
+  }
+  objeto <- tolower(objeto)
+  if (objeto == "edubr") {
+    return(paste0(
+      "@misc{edubr,\n",
+      "  title = {eduBR: pacote R para a base publica de educacao do EduMaps},\n",
+      "  author = {{Projeto EduMaps}},\n",
+      "  year = {2026},\n",
+      "  note = {Acesso via PostgreSQL/PostGIS; pacote R em desenvolvimento}\n",
+      "}\n"
+    ))
+  }
+  if (objeto == "ivet") {
+    return(paste0(
+      "@misc{ivet_edumaps,\n",
+      "  title = {IVET - Indicadores de Vunerabilidade do Entorno Territorial (componentes)},\n",
+      "  author = {{Projeto EduMaps}},\n",
+      "  year = {2026},\n",
+      "  note = {Componentes territoriais derivados do Censo 2022; versoes conforme base de dados}\n",
+      "}\n"
+    ))
+  }
+  stop("`objeto` deve ser \"eduBR\" ou \"ivet\".", call. = FALSE)
+}
