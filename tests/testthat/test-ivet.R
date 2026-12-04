@@ -18,6 +18,7 @@ test_that("raios IVET são limitados aos valores suportados", {
 test_that("base IVET de regressão declara raio único e colunas por escola", {
   expect_type(eduBR_ivet_componentes(), "character")
   expect_true(all(c("pct_analfabeto", "renda_resp_media",
+                    "renda_resp_mediana",
                     "pct_agua_sem_rede", "pct_esgoto_inadequado",
                     "pct_lixo_inadequado", "pct_sem_banheiro") %in%
                     eduBR_ivet_componentes()))
@@ -26,15 +27,16 @@ test_that("base IVET de regressão declara raio único e colunas por escola", {
 test_that("IVET consultado no banco preserva proveniência e ausências", {
   skip_if(Sys.getenv("EDUBR_SMOKE", "") == "",
           "Defina EDUBR_SMOKE=1 para rodar o smoke test")
-  con <- conecta(service = "edumaps_container")
+  con <- conecta(service = "edumaps")
   withr::defer(DBI::dbDisconnect(con))
 
   escola <- coletar(ivet_socioeconomico(con, "13078070", raio_m = 1000L), n = 1L)
   expect_equal(nrow(escola), 1L)
   expect_equal(escola$raio_m, 1000L)
   expect_equal(escola$nu_ano_censo, 2025L)
-  expect_equal(escola$versao, "ivet-v1.1")
-  expect_true(is.na(escola$renda_resp_media))
+  expect_match(escola$versao, "^ivet-v1\\.[0-9]+$")
+  expect_true(all(c("renda_resp_media", "renda_resp_mediana") %in%
+                    names(escola)))
 
   contexto <- coletar(ivet_contexto_socioeconomico(
     con, co_municipio = "3555406", rede = "Municipal", raio_m = 1000L
@@ -42,6 +44,7 @@ test_that("IVET consultado no banco preserva proveniência e ausências", {
   expect_equal(nrow(contexto), 1L)
   expect_gt(contexto$n_escolas, 0L)
   expect_true(contexto$n_pct_analfabeto <= contexto$n_escolas)
+  expect_true("n_renda_resp_mediana" %in% names(contexto))
 
   base <- covariaveis_ivet_escola(con, uf = "RR", rede = "Municipal",
                                   raio_m = 1000L)

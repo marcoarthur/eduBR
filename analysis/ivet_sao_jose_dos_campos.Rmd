@@ -1,0 +1,535 @@
+---
+title: "Entorno territorial das escolas públicas de São José dos Campos"
+subtitle: "Análise exploratória dos componentes socioeconômicos do IVET — Censo Escolar 2025"
+author: "eduBR — analista-espacial"
+date: "`r format(Sys.Date(), '%d/%m/%Y')`"
+lang: pt-BR
+output:
+  html_document:
+    toc: true
+    toc_depth: 3
+    toc_float: true
+    theme: cosmo
+    code_folding: hide
+    df_print: paged
+params:
+  service: edumaps
+  municipio: "3549904"
+  nome_municipio: "São José dos Campos"
+  uf: "SP"
+  ano: 2025
+  ano_ideb: 2023
+  raio_m: 1000
+  usar_llm: true
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(
+  echo = FALSE, message = FALSE, warning = FALSE,
+  fig.width = 10, fig.height = 6, dpi = 120
+)
+
+raiz_pacote <- if (file.exists("R/ivet.R")) {
+  "."
+} else if (file.exists("../R/ivet.R")) {
+  ".."
+} else {
+  NULL
+}
+if (!is.null(raiz_pacote) && requireNamespace("devtools", quietly = TRUE)) {
+  devtools::load_all(raiz_pacote, quiet = TRUE)
+} else {
+  library(eduBR)
+}
+library(dplyr)
+library(tidyr)
+library(purrr)
+library(ggplot2)
+library(knitr)
+library(scales)
+
+fmt_num <- function(x, digits = 1) {
+  formatC(x, format = "f", digits = digits, big.mark = ".",
+          decimal.mark = ",")
+}
+con <- conecta(service = params$service)
+ano <- params$ano
+ano_ideb <- params$ano_ideb
+raio_m <- params$raio_m
+co_municipio <- params$municipio
+```
+
+## Resumo executivo
+
+Este relatório descreve o entorno das escolas públicas ativas de `r params$nome_municipio`
+incluídas na base de entorno do EduMaps para o ano escolar de
+`r params$ano`, em um raio de `r format(params$raio_m, big.mark = ".", decimal.mark = ",")` m.
+Os indicadores territoriais têm referência nos setores do Censo 2022. A
+análise usa componentes brutos, não calcula um escore oficial do IVET e não
+atribui as condições do entorno a estudantes individualmente.
+
+## Escopo e método
+
+- **Território:** `r params$nome_municipio`/`r params$uf`, código IBGE `r params$municipio`.
+- **Escolas:** unidades públicas em atividade no Censo Escolar
+  `r params$ano` (redes municipal, estadual e federal).
+- **Entorno:** raio de `r format(params$raio_m, big.mark = ".", decimal.mark = ",")` m; a relação
+  tem uma linha por escola, ano escolar e raio.
+- **Desempenho:** IDEB `r params$ano_ideb`, analisado separadamente por etapa.
+- **Distribuição:** quartis calculados entre as escolas observadas em
+  `r params$nome_municipio`. “Acima do Q3” significa maior que o terceiro quartil local; é um
+  critério relativo para exploração, não um limiar oficial de vulnerabilidade.
+- **Casos críticos:** analfabetismo acima do Q3 local e pelo menos dois dos
+  quatro indicadores de saneamento acima de seus respectivos Q3; se houver
+  renda média válida, ela também deve estar abaixo do Q1.
+- **Modelagem:** regressão linear exploratória do IDEB dos anos iniciais
+  contra componentes disponíveis; associação observacional, não causalidade.
+
+## Dados consultados
+
+```{r dados}
+escolas <- eduBR:::eduBR_tbl(con, "censo_escolas") |>
+  filter(
+    .data$nu_ano_censo == .env$ano,
+    .data$co_municipio == .env$co_municipio,
+    .data$tp_dependencia %in% c(1L, 2L, 3L),
+    .data$tp_situacao_funcionamento == 1L
+  ) |>
+  select("co_entidade", "no_entidade", "tp_dependencia")
+
+entorno <- eduBR:::eduBR_tbl(con, "ivet_entorno") |>
+  filter(
+    .data$nu_ano_censo == .env$ano,
+    .data$raio_m == .env$raio_m
+  )
+
+covariaveis <- consulta(covariaveis_escola(
+  con, ano = params$ano, ano_ideb = params$ano_ideb,
+  rede = "publica", ativas = TRUE
+)) |>
+  filter(.data$co_municipio == .env$co_municipio) |>
+  select("co_entidade", "ideb_fund_i", "ideb_fund_ii", "ideb_medio")
+
+dados <- escolas |>
+  inner_join(entorno, by = "co_entidade") |>
+  left_join(covariaveis, by = "co_entidade") |>
+  collect()
+
+if (anyDuplicated(dados$co_entidade)) {
+  stop("O recorte produziu mais de uma linha por escola; confira o raio.")
+}
+
+dados <- dados |>
+  mutate(
+    rede = case_when(
+      tp_dependencia == 1L ~ "Federal",
+      tp_dependencia == 2L ~ "Estadual",
+      tp_dependencia == 3L ~ "Municipal",
+      TRUE ~ "Outra"
+    )
+  )
+
+componentes <- c(
+  pct_analfabeto = "Analfabetismo no entorno",
+  pct_agua_sem_rede = "Domicílios sem água da rede",
+  pct_esgoto_inadequado = "Esgotamento inadequado",
+  pct_lixo_inadequado = "Destino inadequado do lixo",
+  pct_sem_banheiro = "Domicílios sem banheiro"
+)
+componentes_renda <- c(
+  renda_resp_media = "Renda média nominal dos responsáveis (reais/mês)",
+  renda_resp_mediana = "Mediana setorial arealizada da renda (reais/mês)"
+)
+componentes_saneamento <- setdiff(names(componentes), "pct_analfabeto")
+renda_disponivel <- any(!is.na(dados$renda_resp_media))
+
+n_escolas <- nrow(dados)
+versoes <- sort(unique(stats::na.omit(dados$versao)))
+```
+
+A consulta retornou **`r n_escolas` escolas públicas ativas de `r params$nome_municipio`**, sendo
+`r sum(dados$rede == "Municipal")` municipais,
+`r sum(dados$rede == "Estadual")` estaduais e
+`r sum(dados$rede == "Federal")` federais. A versão registrada é
+`r paste(versoes, collapse = ", ")`. Os valores de entorno são componentes
+territoriais referidos ao Censo 2022; `nu_ano_censo` identifica a coorte
+escolar de `r params$ano`.
+
+```{r cobertura}
+cobertura <- tibble(
+  componente = c(unname(componentes), unname(componentes_renda)),
+  variavel = c(names(componentes), names(componentes_renda))
+) |>
+  mutate(
+    n_valido = map_int(variavel, ~ sum(!is.na(dados[[.x]]))),
+    n_ausente = n_escolas - n_valido,
+    cobertura = n_valido / n_escolas
+  ) |>
+  select(componente, n_valido, n_ausente, cobertura) |>
+  mutate(cobertura = percent(cobertura, accuracy = 0.1,
+                             decimal.mark = ",", big.mark = "."))
+
+kable(cobertura, caption = "Cobertura dos componentes no recorte escolar")
+```
+
+Na versão `r paste(versoes, collapse = ", ")`, a renda média está disponível em **`r sum(!is.na(dados$renda_resp_media))` de `r n_escolas` escolas** e a mediana setorial arealizada em **`r sum(!is.na(dados$renda_resp_mediana))` de `r n_escolas`**; ausências permanecem nulas. A nota técnica 148 documenta a v1.2 e a entrada desses campos, mas esta cópia do serviço pode ainda conter linhas v1.1. A coluna de saneamento com menor cobertura é o esgotamento inadequado, observada para `r sum(!is.na(dados$pct_esgoto_inadequado))` escolas.
+
+## Panorama do entorno
+
+Os campos `pct_*` são proporções na fonte; a tabela e o gráfico abaixo os
+apresentam como percentuais. Cada linha mostra os quartis entre escolas, sem
+ponderação por população, área de influência ou matrículas.
+
+```{r distribuicao}
+resumo_componentes <- map_dfr(names(componentes), function(v) {
+  x <- dados[[v]]
+  qs <- quantile(x, probs = c(0, .25, .5, .75, 1), na.rm = TRUE,
+                 names = FALSE)
+  tibble(
+    variavel = v,
+    componente = unname(componentes[[v]]),
+    n = sum(!is.na(x)),
+    minimo = qs[1], q1 = qs[2], mediana = qs[3], q3 = qs[4], maximo = qs[5]
+  )
+}) |>
+  mutate(across(c(minimo, q1, mediana, q3, maximo), ~ percent(
+    .x, accuracy = .1, decimal.mark = ",", big.mark = "."
+  )))
+
+kable(resumo_componentes |> select(-variavel),
+      caption = "Distribuição por escola — percentis e extremos")
+
+resumo_renda <- map_dfr(names(componentes_renda), function(v) {
+  x <- dados[[v]]
+  if (!any(!is.na(x))) {
+    qs <- rep(NA_real_, 5L)
+  } else {
+    qs <- quantile(x, probs = c(0, .25, .5, .75, 1), na.rm = TRUE,
+                   names = FALSE)
+  }
+  tibble(
+    componente = unname(componentes_renda[[v]]),
+    n = sum(!is.na(x)),
+    minimo = qs[1], q1 = qs[2], mediana = qs[3], q3 = qs[4], maximo = qs[5]
+  )
+}) |>
+  mutate(across(c(minimo, q1, mediana, q3, maximo), ~ ifelse(
+    is.na(.x), "Sem dados", paste0("R$ ", fmt_num(.x, 0))
+  )))
+kable(resumo_renda, caption = "Distribuição da renda nominal dos responsáveis")
+
+dados_longos <- dados |>
+  select(co_entidade, all_of(names(componentes))) |>
+  pivot_longer(-co_entidade, names_to = "variavel", values_to = "valor") |>
+  filter(!is.na(valor)) |>
+  mutate(componente = factor(unname(componentes[variavel]),
+                             levels = unname(componentes)))
+
+ggplot(dados_longos, aes(x = valor, y = componente)) +
+  geom_boxplot(width = .55, outlier.shape = NA, fill = "#cfe3ff") +
+  geom_jitter(height = .12, width = 0, alpha = .45, size = 1.4,
+              color = "#174a7e") +
+  scale_x_continuous(labels = label_percent(
+    accuracy = 1, decimal.mark = ",", big.mark = "."
+  )) +
+  labs(x = "Proporção de domicílios/pessoas no entorno", y = NULL,
+       title = "Os entornos variam bastante entre as escolas") +
+  theme_minimal(base_size = 11)
+```
+
+Os quartis são referências **internas ao município**: indicam posição relativa
+entre as escolas observadas, não classificam por si só o entorno como
+“protegido” ou “vulnerável”. Em particular, o Q3 de `pct_sem_banheiro` pode
+ser zero; valores acima dele indicam qualquer proporção positiva, e devem ser
+lidos junto com sua magnitude e cobertura.
+
+```{r faixas}
+faixas <- map_dfr(names(componentes), function(v) {
+  x <- dados[[v]]
+  q <- quantile(x, c(.25, .75), na.rm = TRUE, names = FALSE)
+  tibble(
+    componente = unname(componentes[[v]]),
+    abaixo_q1 = sum(x < q[1], na.rm = TRUE),
+    entre_q1_q3 = sum(x >= q[1] & x <= q[2], na.rm = TRUE),
+    acima_q3 = sum(x > q[2], na.rm = TRUE),
+    ausente = sum(is.na(x))
+  )
+})
+kable(faixas, caption = "Número de escolas em cada faixa relativa")
+```
+
+## Pontos críticos
+
+Para priorizar investigação, definimos um caso crítico como uma escola com
+analfabetismo acima do Q3 municipal **e** pelo menos dois componentes de
+saneamento acima dos respectivos Q3. Quando há renda válida, também exigimos
+renda média abaixo do Q1. Esse critério identifica combinações relativamente
+extremas dentro desta amostra; não é um corte oficial do IVET.
+
+```{r casos-criticos}
+q3 <- map_dbl(names(componentes), function(v) {
+  unname(quantile(dados[[v]], .75, na.rm = TRUE))
+})
+names(q3) <- names(componentes)
+q1_renda <- if (renda_disponivel) {
+  unname(quantile(dados$renda_resp_media, .25, na.rm = TRUE))
+} else {
+  NA_real_
+}
+
+alto <- map_dfc(names(componentes), function(v) {
+  tibble(!!v := !is.na(dados[[v]]) & dados[[v]] > q3[[v]])
+})
+
+casos <- dados |>
+  mutate(
+    fatores_acima_q3 = rowSums(alto),
+    saneamento_acima_q3 = rowSums(alto[componentes_saneamento]),
+    analfabetismo_acima_q3 = alto$pct_analfabeto,
+    renda_baixa = !is.na(.data$renda_resp_media) &
+      .data$renda_resp_media < .env$q1_renda
+  ) |>
+  filter(analfabetismo_acima_q3, saneamento_acima_q3 >= 2L,
+         !.env$renda_disponivel | renda_baixa) |>
+  arrange(desc(fatores_acima_q3), desc(pct_analfabeto))
+
+n_criticos <- nrow(casos)
+destaques <- casos |>
+  slice_head(n = 3L) |>
+  transmute(
+    escola = no_entidade,
+    rede,
+    renda_media = ifelse(is.na(renda_resp_media), "Sem dados",
+                         paste0("R$ ", fmt_num(renda_resp_media, 0))),
+    renda_mediana = ifelse(is.na(renda_resp_mediana), "Sem dados",
+                           paste0("R$ ", fmt_num(renda_resp_mediana, 0))),
+    analfabetismo = percent(pct_analfabeto, accuracy = .1,
+                            decimal.mark = ",", big.mark = "."),
+    sem_agua_rede = percent(pct_agua_sem_rede, accuracy = .1,
+                            decimal.mark = ",", big.mark = "."),
+    esgoto_inadequado = percent(pct_esgoto_inadequado, accuracy = .1,
+                                decimal.mark = ",", big.mark = "."),
+    lixo_inadequado = percent(pct_lixo_inadequado, accuracy = .1,
+                              decimal.mark = ",", big.mark = "."),
+    sem_banheiro = percent(pct_sem_banheiro, accuracy = .1,
+                           decimal.mark = ",", big.mark = "."),
+    fatores_acima_q3
+  )
+
+kable(destaques, caption = paste("Três destaques entre", n_criticos,
+                                  "casos no critério exploratório"))
+```
+
+Pelo critério descrito, **`r n_criticos` escolas** combinam analfabetismo
+acima do Q3 e pelo menos dois indicadores de saneamento também acima do Q3`r if (renda_disponivel) " e renda média abaixo do Q1" else "; como a renda está indisponível, ela não pôde entrar na regra"`.
+Mostramos três casos com mais fatores acima desses limiares e, em seguida,
+maior analfabetismo; a seleção não implica que as demais escolas estejam
+livres de vulnerabilidade. O raio de 1 km delimita a área de influência
+observada, e a cobertura territorial varia entre escolas.
+
+## Associação com o IDEB
+
+O IDEB é tratado como desfecho contínuo e os componentes territoriais como
+preditores simultâneos. A renda é excluída por estar nula; o modelo usa
+somente escolas com IDEB dos anos iniciais e dados completos para todos os
+componentes incluídos. O resultado é associativo, com recorte transversal e
+amostra municipal pequena.
+
+```{r cobertura-ideb}
+etapas_ideb <- tibble(
+  etapa = c("Fundamental I", "Fundamental II", "Ensino médio"),
+  variavel = c("ideb_fund_i", "ideb_fund_ii", "ideb_medio")
+) |>
+  mutate(n_com_ideb = map_int(variavel, ~ sum(!is.na(dados[[.x]])))) |>
+  select(-variavel)
+kable(etapas_ideb, caption = paste("Escolas com IDEB observado em", params$ano_ideb))
+```
+
+```{r regressao, results='asis'}
+usar_renda_modelo <- any(!is.na(dados$renda_resp_media))
+preditores_dados <- c(names(componentes),
+                      if (usar_renda_modelo) "renda_resp_media")
+preditores <- c(names(componentes),
+                if (usar_renda_modelo) "renda_resp_media_mil")
+colunas_modelo <- c("ideb_fund_i", preditores_dados)
+n_completos <- sum(complete.cases(dados[, colunas_modelo]))
+resultado_modelo <- NULL
+erro_modelo <- NULL
+
+if (n_completos > length(preditores) + 1L) {
+  base_modelo <- covariaveis_ivet_escola(
+    con, ano = params$ano, ano_ideb = params$ano_ideb,
+    rede = "publica", co_municipio = params$municipio,
+    ativas = TRUE, raio_m = params$raio_m
+  )
+  if (usar_renda_modelo) {
+    base_modelo <- dplyr::mutate(
+      base_modelo,
+      renda_resp_media_mil = .data$renda_resp_media / 1000
+    )
+  }
+  especificacao <- especificar_regressao(
+    outcome = "ideb_fund_i", predictors = preditores,
+    id = "ivet_sjc_fundamental_i"
+  )
+  resultado_modelo <- tryCatch(
+    executar_regressao(con, especificacao, dados = base_modelo),
+    error = function(e) {
+      erro_modelo <<- conditionMessage(e)
+      NULL
+    }
+  )
+} else {
+  erro_modelo <- paste0("Casos completos insuficientes: ", n_completos,
+                        " para ", length(preditores), " preditores.")
+}
+
+if (!is.null(resultado_modelo)) {
+  coef_modelo <- coeficientes(resultado_modelo)
+  metricas_modelo <- metricas(resultado_modelo)
+  n_usado <- if (nrow(resultado_modelo)) resultado_modelo$n[1] else 0L
+  tabela_coef <- coef_modelo |>
+    filter(term != "(Intercept)") |>
+    transmute(
+      componente = recode(term, !!!as.list(c(
+        componentes, renda_resp_media_mil = "Renda média (mil reais/mês)"
+      ))),
+      `Coeficiente (IDEB por 10 p.p./mil reais)` = fmt_num(ifelse(
+        term == "renda_resp_media_mil", estimate, estimate * .1
+      ), 3),
+      `Erro padrão` = fmt_num(ifelse(
+        term == "renda_resp_media_mil", std.error, std.error * .1
+      ), 3),
+      p_valor = ifelse(p.value < .001, "<0,001", fmt_num(p.value, 3))
+    )
+  tabela_metricas <- metricas_modelo |>
+    transmute(
+      n = nobs,
+      r2 = fmt_num(r.squared, 3),
+      r2_ajustado = fmt_num(adj.r.squared, 3)
+    )
+} else {
+  n_usado <- 0L
+  tabela_coef <- tibble()
+  tabela_metricas <- tibble()
+}
+
+if (!is.null(resultado_modelo)) {
+  print(kable(
+    tabela_coef,
+    caption = "Regressão linear: IDEB Fundamental I ~ componentes do entorno"
+  ))
+  print(kable(tabela_metricas, caption = "Tamanho e ajuste do modelo"))
+} else {
+  cat("Modelo não estimado: ", erro_modelo, ".\n", sep = "")
+}
+```
+
+O modelo teve `r n_completos` casos completos disponíveis e usou `r n_usado`
+observações após os filtros do motor de regressão. `r if (!is.null(resultado_modelo)) paste0("O R² foi ", tabela_metricas$r2[1], " e o R² ajustado foi ", tabela_metricas$r2_ajustado[1], ".") else paste0("A estimativa não foi possível: ", erro_modelo, ".")` Com apenas `r sum(!is.na(dados$ideb_fund_i))` escolas com IDEB nos anos iniciais e vários preditores, os coeficientes são instáveis e não sustentam interpretação causal nem ranking de escolas.
+
+Os coeficientes dos componentes percentuais foram convertidos para a variação
+associada a **10 pontos percentuais**; para renda, a unidade é **R$ 1.000/mês**.
+São
+associações parciais condicionais aos demais componentes incluídos; o sinal
+ou a significância não deve ser lido como efeito de uma intervenção.
+
+## Síntese para o Conselho Municipal
+
+```{r sintese-llm, results='asis'}
+if (isTRUE(params$usar_llm) && nzchar(Sys.getenv("ANTHROPIC_API_KEY"))) {
+  chat <- chat_edubr(
+    "anthropic", persona = "analista-espacial", echo = "none",
+    max_tokens = 600L,
+    system_prompt = paste(
+      "Para esta síntese, use somente os números fornecidos na mensagem.",
+      "Não chame ferramentas, não invente consultas ou divergências e não",
+      "repita dados que não estão no resumo. Escreva um único parágrafo",
+      "de até 90 palavras para gestores. Não inclua título nem recomendações;",
+      "elas são apresentadas separadamente no relatório."
+    )
+  )
+
+  resumo_dados <- list(
+    municipio = paste0(params$nome_municipio, "/", params$uf),
+    escolas_publicas_ativas = n_escolas,
+    ano_escolar = params$ano, referencia_setorial = 2022L,
+    raio_m = params$raio_m, versao = versoes,
+    quartis = resumo_componentes |>
+      select(componente, n, q1, mediana, q3, maximo),
+    renda_resp_media_validos = sum(!is.na(dados$renda_resp_media)),
+    renda_resp_mediana_validos = sum(!is.na(dados$renda_resp_mediana)),
+    casos_criticos = n_criticos,
+    destaques = destaques,
+    ideb_fundamental_i_disponivel = sum(!is.na(dados$ideb_fund_i)),
+    modelo = if (is.null(resultado_modelo)) {
+      list(estimado = FALSE, motivo = erro_modelo, n_completos = n_completos)
+    } else {
+      list(estimado = TRUE, n = n_usado, coeficientes = tabela_coef,
+           metricas = tabela_metricas)
+    }
+  )
+
+  pedido <- paste0(
+    "Escreva um parágrafo executivo, em português do Brasil, sobre o panorama,",
+    "os casos críticos e a associação com o IDEB. Descreva resultados como",
+    "associações, não causas. Não faça recomendações aqui. Use só os valores",
+    "deste resumo; não afirme ter consultado ferramentas.\n\n",
+    jsonlite::toJSON(resumo_dados, auto_unbox = TRUE, null = "null",
+                     dataframe = "rows", pretty = TRUE)
+  )
+  narrativa <- tryCatch(chat$chat(pedido), error = function(e) {
+    "A síntese da persona não foi obtida nesta renderização; consulte os resultados e tabelas calculados acima."
+  })
+  narrativa <- gsub("(?m)^#.*(?:\\n|$)", "", narrativa, perl = TRUE)
+  narrativa <- trimws(narrativa)
+  cat(narrativa, "\n")
+} else {
+  cat("A síntese da persona foi desativada; as tabelas, gráficos e análise técnica acima continuam disponíveis.\n")
+}
+```
+
+## Recomendações para priorização territorial
+
+1. **Validar em campo os entornos críticos.** **Inferência dos dados:**
+   `r n_criticos` escolas têm analfabetismo acima do Q3 local e pelo menos
+   dois indicadores de saneamento acima dos respectivos Q3`r if (renda_disponivel) " e renda média abaixo do Q1" else ""`; entre os destaques
+   estão `r destaques$escola[1]`, `r destaques$escola[2]` e
+   `r destaques$escola[3]`. **Sugestão de política:** organizar uma verificação
+   conjunta com as áreas municipais de educação, saneamento e planejamento
+   antes de definir intervenções ou alocar recursos.
+2. **Investigar o acesso à água no entorno.** **Inferência dos dados:** o Q3
+   de domicílios sem água da rede é
+   `r percent(q3[["pct_agua_sem_rede"]], accuracy = .1,
+              decimal.mark = ",", big.mark = ".")` e
+   `r sum(dados$pct_agua_sem_rede > q3[["pct_agua_sem_rede"]], na.rm = TRUE)`
+   escolas ficam acima dele. **Sugestão de política:** cruzar esses casos com
+   registros atualizados de abastecimento e priorizar visitas para confirmar
+   a situação observada pelos dados territoriais.
+3. **Fechar lacunas antes de compor um índice municipal.** **Inferência dos
+   dados:** renda média disponível para
+   `r sum(!is.na(dados$renda_resp_media))` de `r n_escolas` escolas; mediana
+   setorial arealizada disponível para
+   `r sum(!is.na(dados$renda_resp_mediana))` de `r n_escolas`. Os
+   indicadores de entorno referem-se a 2022. **Sugestão de política:** cobrar
+   atualização/documentação da renda e planejar nova leitura territorial antes
+   de usar os componentes como escore ou critério de distribuição de recursos.
+
+## Limitações e rastreabilidade
+
+- As proporções descrevem áreas de influência, não famílias ou alunos
+  individualmente.
+- Os quartis são relativos à amostra de `r params$nome_municipio` e sensíveis a empates,
+  especialmente quando o Q3 é zero.
+- A renda depende da versão materializada; a cobertura média e mediana está
+  indicada acima e os campos nulos não são imputados.
+- O IDEB aparece em 2023 e o cadastro escolar em 2025; a análise é
+  contemporânea apenas no sentido de recorte disponível, não uma sequência
+  temporal alinhada.
+- O indicador de entorno tem versão `r paste(versoes, collapse = ", ")` e
+  referência setorial 2022; mudanças de processamento podem alterar valores.
+- Médias, quartis e faixas tratam cada escola com o mesmo peso.
+
+```{r encerrar, include=FALSE}
+DBI::dbDisconnect(con)
+```

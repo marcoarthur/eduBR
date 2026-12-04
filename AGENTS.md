@@ -207,10 +207,12 @@ instalado localmente e no container; em `Suggests`):
 
 ## Database
 
-- Alvo dev: `edumaps_dev` em `ubatexu.lan` (user: `devel`).
-- Conexão pelo pacote: `conecta(service = "edumaps")` via
-  `~/.pg_service.conf` (credenciais **nunca** no código).
-- Inspeção manual: `PGPASSWORD=... psql -h ubatexu.lan -U devel -d edumaps_dev`
+- Alvo dev: `edumaps_dev` em **localhost** (Docker do projeto `edumaps`), acesso via
+  `~/.pg_service.conf` (service `edumaps`: host `localhost`, porta `5432`,
+  user `devel`). Credenciais **nunca** no código (ver `../leaflet/.env` no host).
+- Conexão pelo pacote: `conecta(service = "edumaps")`.
+- Inspeção manual (ex.): `psql "service=edumaps"` ou
+  `PGPASSWORD=senhaboa123 psql -h localhost -U devel -d edumaps_dev`.
 - Relações: `clean.*` (dados limpos), `analytics.*` (MVs agregadas),
   `staging.*` (temporárias dos jobs R).
 - Detalhes de schema/tipos/códigos: skill `postgres-postgis`.
