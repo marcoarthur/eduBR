@@ -88,3 +88,14 @@ print.eduBR_transacional_resumo <- function(x, ...) {
   cat("Itens de inventario (contagem): ", d$inventario_itens, "\n", sep = "")
   invisible(x)
 }
+
+#' Perfil transacional da escola (alias seguro)
+#'
+#' Alias de [resumo_transacional()] para manter nomenclatura de perfil.
+#' Retorna apenas contagens agregadas, sem dados pessoais.
+#'
+#' @inheritParams resumo_transacional
+#' @return Objeto de classe `eduBR_transacional_resumo`.
+#' @seealso [resumo_transacional()]
+#' @export
+perfil_transacional <- resumo_transacional
