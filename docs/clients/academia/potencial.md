@@ -6,13 +6,14 @@ O `eduBR` e um pacote R de alto nivel sobre a base publica do EduMaps (PostgreSQ
 
 ## Casos de uso tipicos
 
-- Comparacao de escolas e territorios (município/UF/regiao) com dados do Censo Escolar e IDEB.
+- Comparacao de escolas e territorios (municipio/UF/regiao) com dados do Censo Escolar e IDEB.
 - Analises do entorno escolar via componentes IVET (`ivet_socioeconomico()`, `entorno_escola()`), com citacao da metodologia via `citacao("ivet")`.
-- Construção de bases para modelagem (features, covariaveis) e regressões declarativas (`especificar_regressao()` / `executar_regressao()`).
+- Resumos institucionais agregados, sem dados pessoais, via `resumo_transacional()` / `perfil_transacional()`.
+- Construcao de bases para modelagem (features, covariaveis) e regressões declarativas (`especificar_regressao()` / `executar_regressao()`).
 
 ## Como citar
 
-Use `citacao("edubr")` e, quando aplicável, `citacao("ivet")` para obter entradas BibTeX sugeridas. Ajuste autor/ano conforme a versão utilizada.
+Use `citacao("edubr")` e, quando aplicavel, `citacao("ivet")` para obter entradas BibTeX sugeridas. Ajuste autor/ano e versao conforme o uso.
 
 ## Limitações e cuidados
 

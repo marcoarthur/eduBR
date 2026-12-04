@@ -40,6 +40,13 @@ ivet_info()
 cat(citacao("ivet"))
 ```
 
+## Resumo transacional (agregado, sem PII)
+
+```{r transacional}
+# Contagens agregadas vinculadas à escola (sem dados pessoais)
+perfil_transacional(con, cod_inep = "13078070")
+```
+
 ## Exemplo: ranking e comparação
 
 ```{r ranking}
