@@ -114,8 +114,7 @@ base_lazy <- financas_minimos_educacao(
   exercicio = exercicios
 )
 
-df <- base_lazy |>
-  dplyr::collect() |>
+df <- coletar(base_lazy, avisar = FALSE) |>
   dplyr::mutate(
     ente = as.character(ente),
     esfera = as.character(esfera),
