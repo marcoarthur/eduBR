@@ -74,3 +74,22 @@ as_sf.eduBR <- function(x, geometry = "geometry", crs = 4674, n = NULL) {
   }
   sf::st_sf(df)
 }
+
+#' Isocronas de acesso a escola (em desenvolvimento)
+#'
+#' Funcionalidade de isocronas (areas de alcance por tempo/modo de deslocamento)
+#' ainda nao esta disponivel nesta versao do eduBR.
+#'
+#' @param ... Ignorado.
+#' @return Nao retorna; sempre interrompe com erro informativo.
+#' @seealso [as_sf()], [entorno_escola()]
+#' @export
+isocronas_escola <- function(...) {
+  stop(
+    paste0(
+      "isocronas_escola() ainda nao esta implementada no eduBR. ",
+      "Consulte o roadmap do projeto (Ciclo 2, B3) ou abra uma issue para acompanhar."
+    ),
+    call. = FALSE
+  )
+}
