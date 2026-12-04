@@ -21,6 +21,7 @@ eduBR_catalogo <- function() {
     ivet_entorno     = c("clean", "escola_entorno_socioeconomico"),
     inse             = c("clean", "inse"),
     escola_features  = c("analytics", "escola_features"),
+    siconfi_minimos_educacao = c("clean", "siconfi_minimos_educacao"),
     clusters         = c("analytics", "clustering_metadata"),
     similaridade     = c("analytics", "municipio_similaridade")
   )
@@ -58,6 +59,8 @@ eduBR_catalogo_meta <- function() {
     inse             = m("escola", "id_escola", "bigint", "nu_ano_saeb", "2023"),
     escola_features  = m("escola \u00d7 etapa", "co_entidade", "text", NA,
                          "Censo 2025 + IDEB/INSE"),
+    siconfi_minimos_educacao = m("ente (munic\u00edpio/UF) \u00d7 exerc\u00edcio \u00d7 bimestre \u00d7 indicador",
+                                 "ente", "text", "exercicio", "SICONFI (ver snapshots)"),
     clusters         = m("execu\u00e7\u00e3o \u00d7 cluster", "run_id", "text", NA, NA),
     similaridade     = m("par de munic\u00edpios", "municipio_1, municipio_2",
                          "varchar(8)", NA, "vazia no dev")

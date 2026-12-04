@@ -10,8 +10,9 @@ test_that("catalogo() expoe as relacoes esperadas", {
       "escolas", "municipios", "ibge", "populacao", "redes", "indicadores",
       "scores", "censo_escolas", "censo_docentes", "censo_matriculas",
       "censo_gestor",
-      "ideb", "ivet_entorno", "inse", "escola_features", "clusters",
-      "similaridade"
+      "ideb", "ivet_entorno", "inse", "escola_features",
+      "siconfi_minimos_educacao",
+      "clusters", "similaridade"
     )
   )
 })
