@@ -1,6 +1,6 @@
 ---
-title: "EDA financeira (SICONFI): mínimos de educação por recorte municipal/estadual"
-subtitle: "MDE, FUNDEB 70% e VAAT — evolução, apurados vs mínimos declarados"
+title: "EDA financeira das escolas (PDDE FNDE): repasses por recorte municipal/estadual"
+subtitle: "Repasses PDDE (devido vs pago) por ano, programa e destinação"
 author: "eduBR — análise"
 date: "`r Sys.Date()`"
 lang: pt-BR
@@ -20,9 +20,9 @@ output:
 params:
   service: edumaps
   uf: null
-  municipio: null
-  exercicio_min: 2019
-  exercicio_max: 2024
+  codigo_municipio: null
+  ano_min: 2020
+  ano_max: 2025
 ---
 
 ```{r setup, include=FALSE}
@@ -41,12 +41,7 @@ library(ggplot2)
 library(knitr)
 library(scales)
 
-pct_fmt <- function(x, digits = 1) {
-  ifelse(is.na(x), NA_character_,
-         paste0(formatC(100 * x, format = "f", digits = digits,
-                        big.mark = ".", decimal.mark = ","), "%"))
-}
-num_fmt <- function(x, digits = 0) {
+num_fmt <- function(x, digits = 2) {
   ifelse(is.na(x), NA_character_,
          formatC(x, format = "f", digits = digits, big.mark = ".",
                  decimal.mark = ","))
@@ -55,15 +50,15 @@ num_fmt <- function(x, digits = 0) {
 
 ## Objetivo
 
-Esta análise exploratória (EDA) tem como objetivo **compreender a execução financeira da educação** no recorte escolhido (município ou estado), a partir dos **mínimos constitucionais reportados no SICONFI** (`clean.siconfi_minimos_educacao`).
+Esta análise exploratória (EDA) examina os **repasses do PDDE (FNDE)** registrados em `clean.pdde_fnde_repasse`, com recorte por **município (código IBGE)** ou **UF**, ao longo de um intervalo de anos.
 
 Perguntas norteadoras:
 
-- Como evoluem, ao longo dos exercícios, os indicadores **MDE**, **FUNDEB 70%**, **VAAT infantil** e **VAAT capital**?
-- Em que medidas os valores **apurados** se aproximam ou afastam dos **mínimos declarados** (quando disponíveis)?
-- Existem sinais de alerta (ex.: `pct_aplicado` abaixo do mínimo declarado) no recorte e período analisados?
+- Como evoluem os valores **devidos** e **pagos** (custeio/capital/total) no recorte?
+- Quais **programas** e **destinações** concentram os repasses?
+- Há diferenças relevantes entre municípios/escolas dentro do recorte (distribuição e outliers)?
 
-**Escopo e limites.** Os dados refletem o que foi declarado/apurado no SICONFI para o ente e período; não substituem a prestação de contas oficial nem indicam, sozinhos, causa de eventuais insuficiências. A granularidade é por **ente (município ou UF), exercício e bimestre**.
+**Escopo e limites.** Os dados são os registros de repasse/prestação disponíveis na base; valores podem refletir ajustes e parcelamentos. Esta EDA é descritiva (não causal).
 
 ```{r conexao}
 con <- conecta(service = params$service)
@@ -72,200 +67,173 @@ con <- conecta(service = params$service)
 ## Recorte e filtros
 
 ```{r recorte}
-tem_municipio <- !is.null(params$municipio) && nzchar(as.character(params$municipio))
+tem_mun <- !is.null(params$codigo_municipio) && nzchar(as.character(params$codigo_municipio))
 tem_uf <- !is.null(params$uf) && nzchar(as.character(params$uf))
 
-if (tem_municipio && tem_uf) {
-  stop("Informe apenas um recorte: `municipio` OU `uf` (não ambos).", call. = FALSE)
+if (tem_mun && tem_uf) {
+  stop("Informe apenas um recorte: `codigo_municipio` OU `uf` (não ambos).", call. = FALSE)
 }
-if (!tem_municipio && !tem_uf) {
-  stop("Informe ao menos um recorte: defina `params$municipio` (código IBGE 7 dígitos) ou `params$uf` (UF).", call. = FALSE)
+if (!tem_mun && !tem_uf) {
+  stop("Informe ao menos um recorte: defina `params$uf` ou `params$codigo_municipio` (IBGE 7 dígitos).", call. = FALSE)
 }
 
-ex_min <- as.integer(params$exercicio_min)
-ex_max <- as.integer(params$exercicio_max)
-exercicios <- seq.int(ex_min, ex_max)
+ano_min <- as.integer(params$ano_min)
+ano_max <- as.integer(params$ano_max)
+anos <- seq.int(ano_min, ano_max)
 
-if (tem_municipio) {
-  ente_alvo <- as.character(params$municipio)
-  esfera_alvo <- "M"
-  rotulo_recorte <- paste0("Município (IBGE ", ente_alvo, ")")
+if (tem_mun) {
+  cod_mun <- as.character(params$codigo_municipio)
+  # escolas do município para filtrar por codigo_inep
+  esc_mun <- escolas(con, municipio = cod_mun) |>
+    dplyr::select(codigo_inep, nome, uf) |>
+    coletar(avisar = FALSE)
+  ineps <- unique(as.character(esc_mun$codigo_inep))
+  if (length(ineps) == 0) {
+    stop("Nenhuma escola encontrada para o município informado.", call. = FALSE)
+  }
+  rotulo_recorte <- paste0("Município IBGE ", cod_mun, " (", nrow(esc_mun), " escolas no cadastro)")
 } else {
-  ente_alvo <- toupper(as.character(params$uf))
-  esfera_alvo <- "E"
-  rotulo_recorte <- paste0("Estado (UF ", ente_alvo, ")")
+  uf_alvo <- toupper(as.character(params$uf))
+  rotulo_recorte <- paste0("UF ", uf_alvo)
+  ineps <- NULL
 }
 
 tibble::tibble(
   recorte = rotulo_recorte,
-  esfera = esfera_alvo,
-  ente = ente_alvo,
-  exercicios = paste(range(exercicios), collapse = "–")
+  anos = paste(range(anos), collapse = "–")
 )
 ```
 
-## Extração dos dados (SICONFI mínimos)
+## Extração dos dados (PDDE repasses)
 
 ```{r extracao}
-# Busca base (município via API; para UF filtramos depois por esfera/ente)
-base_lazy <- financas_minimos_educacao(
-  con,
-  municipio = if (tem_municipio) ente_alvo else NULL,
-  exercicio = exercicios
-)
+pdde_lazy <- dplyr::tbl(con, dbplyr::in_schema("clean", "pdde_fnde_repasse")) |>
+  dplyr::filter(.data$ano >= .env$ano_min, .data$ano <= .env$ano_max)
 
-df <- coletar(base_lazy, avisar = FALSE) |>
+if (tem_mun) {
+  pdde_lazy <- pdde_lazy |>
+    dplyr::filter(as.character(.data$codigo_inep) %in% .env$ineps)
+} else {
+  pdde_lazy <- pdde_lazy |>
+    dplyr::filter(.data$uf == .env$uf_alvo)
+}
+
+df <- coletar(pdde_lazy, avisar = FALSE) |>
   dplyr::mutate(
-    ente = as.character(ente),
-    esfera = as.character(esfera),
-    indicador = as.character(indicador),
-    exercicio = as.integer(exercicio),
-    bimestre = as.integer(bimestre)
+    codigo_inep = as.character(codigo_inep),
+    ano = as.integer(ano)
   )
-
-# Se recorte é UF, a API pode ter trazido ruído; garante filtro correto
-df <- df |>
-  dplyr::filter(ente == .env$ente_alvo, esfera == .env$esfera_alvo)
 
 if (nrow(df) == 0) {
-  stop(
-    paste0(
-      "Nenhum registro encontrado para o recorte ",
-      rotulo_recorte, " nos exercícios ", ex_min, "–", ex_max, "."
-    ),
-    call. = FALSE
-  )
+  stop("Nenhum registro de PDDE encontrado para o recorte/período.", call. = FALSE)
 }
 
 df
 ```
 
-## Visão geral do recorte
+## Visão geral
 
 ```{r visao-geral}
-resumo_base <- df |>
+resumo <- df |>
   dplyr::summarise(
     registros = dplyr::n(),
-    exercicios = paste(sort(unique(exercicio)), collapse = ", "),
-    indicadores = paste(sort(unique(indicador)), collapse = ", "),
-    bimestres = paste(sort(unique(bimestre)), collapse = ", ")
+    escolas = dplyr::n_distinct(codigo_inep),
+    anos = paste(sort(unique(ano)), collapse = ", "),
+    valor_pago_total = sum(pago_total, na.rm = TRUE),
+    valor_devido_total = sum(final_devido, na.rm = TRUE)
   )
 
-knitr::kable(resumo_base, caption = "Cobertura dos dados extraídos")
+knitr::kable(resumo, caption = "Resumo do recorte")
 
-# Tabela ampla: por exercício e indicador (último bimestre disponível no recorte)
-ultimo_bim <- df |>
-  dplyr::group_by(exercicio, indicador) |>
-  dplyr::summarise(bimestre_ref = max(bimestre), .groups = "drop")
-
-df_ultimo <- df |>
-  dplyr::inner_join(ultimo_bim, by = c("exercicio", "indicador", "bimestre" = "bimestre_ref")) |>
-  dplyr::arrange(exercicio, indicador)
-
-df_ultimo |>
-  dplyr::select(exercicio, indicador, bimestre, pct_aplicado, valor_apurado, minimo_declarado, simplificado) |>
-  dplyr::mutate(
-    pct_aplicado = pct_fmt(pct_aplicado),
-    valor_apurado = num_fmt(valor_apurado, 2),
-    minimo_declarado = num_fmt(minimo_declarado, 2)
-  ) |>
-  knitr::kable(caption = "Resumo por exercício e indicador (último bimestre do recorte)")
+df |>
+  dplyr::count(ano, name = "registros") |>
+  knitr::kable(caption = "Registros por ano")
 ```
 
-## Evolução temporal
+## Evolução de valores (pago e devido)
 
-### Percentual aplicado (%)
-
-```{r grafico-pct, fig.height=6}
+```{r evolucao, fig.height=6}
 df |>
-  dplyr::filter(!is.na(pct_aplicado)) |>
-  dplyr::mutate(
-    indicador = factor(indicador,
-      levels = c("mde", "fundeb_70", "vaat_infantil", "vaat_capital"),
-      labels = c("MDE", "FUNDEB 70%", "VAAT infantil", "VAAT capital")
-    )
+  dplyr::group_by(ano) |>
+  dplyr::summarise(
+    pago_total = sum(pago_total, na.rm = TRUE),
+    devido_total = sum(final_devido, na.rm = TRUE),
+    .groups = "drop"
   ) |>
-  ggplot(aes(x = exercicio, y = pct_aplicado, group = indicador, color = indicador)) +
-  geom_line(linewidth = 0.8) +
-  geom_point(size = 1.8) +
-  scale_y_continuous(labels = percent_format(accuracy = 0.1, decimal.mark = ",")) +
-  scale_x_continuous(breaks = sort(unique(df$exercicio))) +
-  labs(
-    title = paste("Percentual aplicado por indicador —", rotulo_recorte),
-    x = "Exercício",
-    y = "% aplicado",
-    color = "Indicador"
-  ) +
-  theme_minimal(base_size = 12)
-```
-
-### Valores apurados (R$)
-
-```{r grafico-valores, fig.height=6}
-df |>
-  dplyr::filter(!is.na(valor_apurado)) |>
-  dplyr::mutate(
-    indicador = factor(indicador,
-      levels = c("mde", "fundeb_70", "vaat_infantil", "vaat_capital"),
-      labels = c("MDE", "FUNDEB 70%", "VAAT infantil", "VAAT capital")
-    )
-  ) |>
-  ggplot(aes(x = exercicio, y = valor_apurado, group = indicador, color = indicador)) +
-  geom_line(linewidth = 0.8) +
-  geom_point(size = 1.8) +
+  tidyr::pivot_longer(cols = c(pago_total, devido_total),
+                      names_to = "tipo", values_to = "valor") |>
+  dplyr::mutate(tipo = dplyr::recode(tipo,
+    pago_total = "Pago (total)", devido_total = "Devido (final)"
+  )) |>
+  ggplot(aes(x = ano, y = valor, color = tipo)) +
+  geom_line(linewidth = 0.9) +
+  geom_point(size = 2) +
   scale_y_continuous(labels = label_number(big.mark = ".", decimal.mark = ",")) +
-  scale_x_continuous(breaks = sort(unique(df$exercicio))) +
+  scale_x_continuous(breaks = sort(unique(df$ano))) +
   labs(
-    title = paste("Valor apurado por indicador —", rotulo_recorte),
-    x = "Exercício",
-    y = "Valor apurado (R$)",
-    color = "Indicador"
+    title = paste("PDDE — evolução de valores —", rotulo_recorte),
+    x = "Ano", y = "Valor (R$)", color = NULL
   ) +
   theme_minimal(base_size = 12)
 ```
 
-## Conformidade: apurado vs mínimo declarado
+## Programas e destinações (top 15 por valor pago)
 
-Quando `minimo_declarado` está disponível, comparamos com `valor_apurado` (ou com `pct_aplicado` vs referência do mínimo, quando fizer sentido). Abaixo, uma visão simples por indicador e exercício (último bimestre):
-
-```{r conformidade}
-df_conf <- df_ultimo |>
-  dplyr::mutate(
-    diferenca_abs = valor_apurado - minimo_declarado,
-    diferenca_pct = dplyr::if_else(
-      !is.na(minimo_declarado) & minimo_declarado != 0,
-      (valor_apurado / minimo_declarado) - 1,
-      NA_real_
-    ),
-    abaixo_minimo = dplyr::if_else(!is.na(diferenca_abs), diferenca_abs < 0, NA)
-  )
-
-df_conf |>
-  dplyr::select(exercicio, indicador, valor_apurado, minimo_declarado, diferenca_abs, diferenca_pct, abaixo_minimo, simplificado) |>
-  dplyr::mutate(
-    valor_apurado = num_fmt(valor_apurado, 2),
-    minimo_declarado = num_fmt(minimo_declarado, 2),
-    diferenca_abs = num_fmt(diferenca_abs, 2),
-    diferenca_pct = pct_fmt(diferenca_pct, 1),
-    abaixo_minimo = dplyr::if_else(is.na(abaixo_minimo), "", ifelse(abaixo_minimo, "SIM", "não"))
+```{r programas}
+top_prog <- df |>
+  dplyr::group_by(programa) |>
+  dplyr::summarise(
+    pago_total = sum(pago_total, na.rm = TRUE),
+    registros = dplyr::n(),
+    .groups = "drop"
   ) |>
-  knitr::kable(caption = "Comparação valor apurado vs mínimo declarado (último bimestre por exercício)")
+  dplyr::arrange(dplyr::desc(pago_total)) |>
+  dplyr::slice_head(n = 15)
 
-alertas <- df_conf |>
-  dplyr::filter(isTRUE(abaixo_minimo))
+knitr::kable(
+  top_prog |> dplyr::mutate(pago_total = num_fmt(pago_total, 2)),
+  caption = "Top programas por valor pago (total no recorte/período)"
+)
 
-if (nrow(alertas) > 0) {
-  cat("**Atenção:** foram encontrados casos em que o valor apurado ficou abaixo do mínimo declarado (ver tabela acima). Investigue contexto (bimestre, simplificado, mudanças de regra) antes de conclusões.\n")
-} else {
-  cat("Nenhum caso de `valor_apurado < minimo_declarado` identificado no recorte/período com mínimo declarado disponível (último bimestre por exercício).\n")
-}
+top_dest <- df |>
+  dplyr::group_by(destinacao) |>
+  dplyr::summarise(
+    pago_total = sum(pago_total, na.rm = TRUE),
+    registros = dplyr::n(),
+    .groups = "drop"
+  ) |>
+  dplyr::arrange(dplyr::desc(pago_total)) |>
+  dplyr::slice_head(n = 15)
+
+knitr::kable(
+  top_dest |> dplyr::mutate(pago_total = num_fmt(pago_total, 2)),
+  caption = "Top destinações por valor pago (total no recorte/período)"
+)
 ```
 
-## Notas metodológicas e próximos passos
+## Distribuição por escola (top 20 por valor pago no período)
 
-- Os gráficos agregam por **exercício** usando o **último bimestre** disponível para cada combinação (exercício, indicador) no recorte, a fim de reduzir ruído de séries intra-ano; para análise fina, explore `bimestre` diretamente.
-- `simplificado` indica registros simplificados (quando aplicável); interprete comparações com cautela.
-- Próximos passos sugeridos: (a) cruzar com dados de matrículas/receitas por fonte (se disponíveis em outras tabelas) para contextualizar magnitude; (b) comparar recortes vizinhos (outros municípios da mesma UF) para benchmarking.
+```{r top-escolas}
+df |>
+  dplyr::group_by(codigo_inep, nome_escola) |>
+  dplyr::summarise(
+    pago_total = sum(pago_total, na.rm = TRUE),
+    devido_total = sum(final_devido, na.rm = TRUE),
+    .groups = "drop"
+  ) |>
+  dplyr::arrange(dplyr::desc(pago_total)) |>
+  dplyr::slice_head(n = 20) |>
+  dplyr::mutate(
+    pago_total = num_fmt(pago_total, 2),
+    devido_total = num_fmt(devido_total, 2)
+  ) |>
+  knitr::kable(caption = "Top 20 escolas por valor pago no período (recorte)")
+```
+
+## Notas
+
+- Este recorte usa `clean.pdde_fnde_repasse` (repasses FNDE/PDDE). Outros dados financeiros (dotação orçamentária municipal/estadual detalhada, receitas próprias etc.) podem existir em outras bases/tabelas e não estão cobertos aqui.
+- Para recorte por município, o filtro é feito via escolas do município (`escolas(con, municipio = codigo_municipio)`) cruzando `codigo_inep`.
 
 ```{r fechar}
 DBI::dbDisconnect(con)
