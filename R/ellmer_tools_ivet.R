@@ -20,7 +20,7 @@ eduBR_tool_ivet_socioeconomico <- function(sessao) {
     )
   }
   eduBR_tool(sessao, "ivet_socioeconomico", fun,
-    descricao = paste0("Componentes observados do entorno escolar: analfabetismo, renda do responsavel e saneamento. ",
+    descricao = paste0("Componentes observados do entorno escolar: analfabetismo, renda media e mediana do responsavel e saneamento. ",
       "Preserva valores ausentes; informa raio, cobertura e versao; nao retorna escore agregado."),
     arguments = list(
       escola_id = ellmer::type_string("Codigo INEP da escola, com 8 digitos."),

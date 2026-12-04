@@ -31,7 +31,7 @@ Fonte: [`personas/analista-espacial.md`](personas/analista-espacial.md).
 
 | ID | Pergunta | Tool(s) | Status |
 |---|---|---|---|
-| A1 | Quais componentes do entorno de uma escola se destacam e quais estão indisponíveis? | `ivet_socioeconomico`, `catalogo` | coberto; ausências preservadas |
+| A1 | Quais componentes do entorno de uma escola se destacam e quais estão indisponíveis? | `ivet_socioeconomico`, `catalogo` | coberto; inclui renda média e mediana quando materializadas; ausências preservadas |
 | A2 | Como o entorno se compara à média das escolas da mesma rede no município e na UF? | `ivet_contexto`, `municipios`, `redes_municipio` | coberto; médias simples entre escolas |
 | A3 | Quais componentes territoriais estão associados ao IDEB das escolas? | `regressao_ivet`, `covariaveis_escola`, `regressao_escolas`, `perfil_escola` | coberto quando os dados permitem; associação, não causalidade |
 | A4 | Como o raio, o período de referência e a cobertura dos dados limitam a análise? | `ivet_socioeconomico`, `ivet_contexto`, `regressao_ivet`, `catalogo` | coberto; setores de referência 2022 |

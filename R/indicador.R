@@ -6,6 +6,9 @@
 #' escola e rede, além das posições (município, estado e nacional). A
 #' consulta é preguiçosa; materialize com [as_tibble()].
 #'
+#' Para rankings por município/etapa/rede/ano com saída formatada, prefira
+#' [ranking_escola()].
+#'
 #' @param con Conexão criada por [conecta()].
 #' @param escola_id Filtro opcional pelo código INEP da escola.
 #' @param indicador Filtro opcional pelo identificador do indicador
@@ -13,6 +16,7 @@
 #'
 #' @return Objeto S3 de classe `eduBR_indicador`.
 #'
+#' @seealso [ranking_escola()]
 #' @examples
 #' \dontrun{
 #' con <- conecta()
