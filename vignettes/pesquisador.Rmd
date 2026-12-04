@@ -1,0 +1,62 @@
+---
+title: "Fluxo para pesquisa (pesquisador)"
+output: rmarkdown::html_vignette
+vignette: >
+  %\VignetteIndexEntry{Fluxo para pesquisa (pesquisador)}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+```{r, include = FALSE}
+knitr::opts_chunk$set(
+  collapse = TRUE,
+  comment = "#>",
+  eval = FALSE
+)
+```
+
+## Objetivo
+
+Este roteiro mostra um fluxo mínimo e reprodutível para explorar dados educacionais
+com `eduBR`, com ênfase em comparação territorial e componentes do entorno (IVET).
+
+## Conexão
+
+```{r setup}
+library(eduBR)
+
+con <- conecta(service = "edumaps")
+```
+
+## Exemplo: escola e entorno
+
+```{r entorno}
+# Componentes do entorno (raio 1000 m)
+ent <- entorno_escola(con, escola_id = "13078070", ano = 2025, raio_m = 1000)
+as_tibble(ent)
+
+# Metadados e citação
+ivet_info()
+cat(citacao("ivet"))
+```
+
+## Exemplo: ranking e comparação
+
+```{r ranking}
+rk <- ranking_escola(
+  con,
+  municipio = "2300903",
+  ano = 2023,
+  etapa = "fundamental_i",
+  rede = "Municipal"
+)
+as_tibble(rk)
+```
+
+## Encerramento
+
+```{r fechar}
+DBI::dbDisconnect(con)
+```
+
+Para mais fluxos, consulte `vignette("ellmer")` (quando disponível) e a documentação das funções.
