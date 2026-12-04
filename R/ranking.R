@@ -36,32 +36,32 @@ eduBR_rede_ranking <- function(rede) {
     privada = "privada",
     todas = "todas",
     publica = "todas",
-    "pública" = "todas"
+    "p\u00fablica" = "todas"
   )
   if (!chave %in% names(mapa)) {
     stop(
-      "`rede` deve ser Municipal, Estadual, Privada, Pública ou Todas.",
+      "`rede` deve ser Municipal, Estadual, Privada, P\u00fablica ou Todas.",
       call. = FALSE
     )
   }
   unname(mapa[[chave]])
 }
 
-#' Ranking de escolas por município, etapa, rede e ano
+#' Ranking de escolas por munic\u00edpio, etapa, rede e ano
 #'
-#' Consulta preguiçosa os rankings de `analytics.ranking_escola` para escolas
-#' de um município, filtrando por etapa, rede e ano. A etapa mapeia para um
-#' indicador padrão (ex.: Fundamental I -> `ideb_anos_iniciais`), que pode
+#' Consulta pregui\u00e7osa os rankings de `analytics.ranking_escola` para escolas
+#' de um munic\u00edpio, filtrando por etapa, rede e ano. A etapa mapeia para um
+#' indicador padr\u00e3o (ex.: Fundamental I -> `ideb_anos_iniciais`), que pode
 #' ser sobrescrito por `indicador`.
 #'
-#' @param con Conexão criada por [conecta()].
-#' @param municipio Código IBGE do município (7 dígitos) ou vetor de códigos.
+#' @param con Conex\u00e3o criada por [conecta()].
+#' @param municipio C\u00f3digo IBGE do munic\u00edpio (7 d\u00edgitos) ou vetor de c\u00f3digos.
 #' @param ano Ano do ranking.
 #' @param etapa Etapa: `fundamental_i`, `fundamental_ii` ou `ensino_medio`.
-#' @param rede Rede: `Municipal`, `Estadual`, `Privada`, `Pública` ou `Todas`.
+#' @param rede Rede: `Municipal`, `Estadual`, `Privada`, `P\u00fablica` ou `Todas`.
 #' @param indicador Identificador do indicador em `ranking_escola` (opcional;
-#'   padrão definido pela `etapa`).
-#' @param top Número máximo de linhas a retornar na consulta (opcional).
+#'   padr\u00e3o definido pela `etapa`).
+#' @param top N\u00famero m\u00e1ximo de linhas a retornar na consulta (opcional).
 #' @return Objeto lazy de classe `eduBR_ranking`.
 #' @export
 ranking_escola <- function(con, municipio, ano, etapa, rede = "Municipal",

@@ -38,7 +38,7 @@ coletar <- function(x, n = NULL, avisar = TRUE) {
     n_int <- as.integer(n)
     tb <- utils::head(tb, n_int)
     out <- if (remoto) dplyr::collect(tb) else tibble::as_tibble(tb)
-    if (isTRUE(avisar) && nrow(out) == n_int) {
+    if (remoto && isTRUE(avisar) && nrow(out) == n_int) {
       warning(
         sprintf(
           "Retornadas %d linha(s) (limite n = %d). Pode haver mais resultados; refine filtros ou aumente `n` se precisar de mais.",
