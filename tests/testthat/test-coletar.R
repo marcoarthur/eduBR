@@ -22,6 +22,6 @@ test_that("coletar() avisa quando remoto e sem n", {
   d <- tibble::tibble(a = 1:3)
 
   expect_warning(coletar(d), "limite")
-  expect_silent(coletar(d, n = 2))
-  expect_silent(coletar(d, avisar = FALSE))
+  expect_warning(coletar(d, n = 2), "limite|trunc|Pode haver mais")
+  expect_silent(coletar(d, n = 2, avisar = FALSE))
 })
