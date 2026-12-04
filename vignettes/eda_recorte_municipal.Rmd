@@ -1,0 +1,93 @@
+---
+title: "EDA com recorte municipal/estadual"
+output: rmarkdown::html_vignette
+vignette: >
+  %\VignetteIndexEntry{EDA com recorte municipal/estadual}
+  %\VignetteEngine{knitr::rmarkdown}
+  %\VignetteEncoding{UTF-8}
+---
+
+```{r, include = FALSE}
+knitr::opts_chunk$set(
+  collapse = TRUE,
+  comment = "#>",
+  eval = FALSE
+)
+```
+
+## Objetivo
+
+Demonstrar um fluxo de análise exploratória (EDA) com o `eduBR` usando recorte
+por município e por estado, destacando funcionalidades recentes: `validar_demo()`,
+`ranking_escola()`, entorno IVET (`entorno_escola()`), metadados/citação
+(`ivet_info()`, `citacao()`) e resumo transacional agregado (`resumo_transacional()`).
+
+## Conexão e checagem rápida
+
+```{r setup}
+library(eduBR)
+
+con <- conecta(service = "edumaps")
+
+# Checagem manual de fontes (uso local)
+validar_demo(con)
+```
+
+## Recorte municipal (exemplo: Apuiarés/CE)
+
+```{r municipio}
+# Ranking de escolas municipais no Fundamental I (exemplo com dados disponíveis)
+rk <- ranking_escola(
+  con,
+  municipio = "2300903",
+  ano = 2023,
+  etapa = "fundamental_i",
+  rede = "Municipal"
+)
+
+as_tibble(rk) |> dplyr::arrange(rank_municipio)
+```
+
+## Entorno escolar (IVET) em uma escola do recorte
+
+```{r entorno}
+# Escolha um id_escola/co_entidade presente no recorte acima
+co_entidade_ex <- "23044110"
+
+ent <- entorno_escola(
+  con,
+  escola_id = co_entidade_ex,
+  ano = 2025,
+  raio_m = 1000
+)
+
+as_tibble(ent)
+
+# Metadados do IVET e citação sugerida
+ivet_info()
+cat(citacao("ivet"))
+```
+
+## Recorte estadual (exemplo: CE)
+
+```{r estado}
+# Exemplo: listar escolas do estado (com limite) para explorar composição
+esc_ce <- escolas(con, uf = "CE", ativas = TRUE)
+as_tibble(coletar(esc_ce, n = 20))
+```
+
+## Resumo transacional agregado (sem PII)
+
+```{r transacional}
+# Contagens agregadas vinculadas à escola (sem dados pessoais)
+perfil_transacional(con, cod_inep = co_entidade_ex)
+```
+
+## Encerramento
+
+```{r fechar}
+DBI::dbDisconnect(con)
+```
+
+Este roteiro é um ponto de partida: refine filtros (ano, etapa, rede, raio) e
+use `coletar(n=...)`/`as_tibble()` conforme o tamanho do recorte.
