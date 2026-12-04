@@ -16,10 +16,16 @@ Este documento descreve, de forma resumida, as assinaturas principais do `eduBR`
 - Escolas/municípios/redes: `escolas()`, `escola()`, `municipios()`, `municipio()`, `redes()`, `rede_municipio()`.
 - IDEB/INEP: `ideb()`, `ideb_regiao()`, `tendencia_regiao()`.
 - Ranking: `ranking_escola(municipio, ano, etapa, rede, ...)`.
-- IVET/entorno: `ivet_socioeconomico()` / `entorno_escola()`, `ivet_contexto_socioeconomico()` / `entorno_contexto()`, `ivet_info()`, `citacao()`.
+- IVET/entorno: `ivet_socioeconomico()` / `entorno_escola()`, `ivet_contexto_socioeconomico()` / `entorno_contexto()`.
 - Censo/covariáveis: `censo_escolar()`, `censo_docentes()`, `covariaveis_escola()`, `features_escola()`.
 - Regressão declarativa: `especificar_regressao()`, `executar_regressao()`, `coeficientes()`, `metricas()`.
+- Transacionais (resumos agregados, sem PII): `resumo_transacional()`, `perfil_transacional()`.
 - Validação manual: `validar_demo()`.
+
+## Citação e metadados IVET
+
+- `ivet_info()`: metadados da metodologia IVET (versão, referência territorial, componentes).
+- `citacao(objeto = "edubr" | "ivet")`: gera entrada BibTeX sugerida para citação.
 
 ## Geoespacial
 
