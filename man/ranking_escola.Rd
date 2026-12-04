@@ -2,7 +2,7 @@
 % Please edit documentation in R/ranking.R
 \name{ranking_escola}
 \alias{ranking_escola}
-\title{Ranking de escolas por município, etapa, rede e ano}
+\title{Ranking de escolas por munic\u00edpio, etapa, rede e ano}
 \usage{
 ranking_escola(
   con,
@@ -15,27 +15,27 @@ ranking_escola(
 )
 }
 \arguments{
-\item{con}{Conexão criada por \code{\link[=conecta]{conecta()}}.}
+\item{con}{Conex\u00e3o criada por \code{\link[=conecta]{conecta()}}.}
 
-\item{municipio}{Código IBGE do município (7 dígitos) ou vetor de códigos.}
+\item{municipio}{C\u00f3digo IBGE do munic\u00edpio (7 d\u00edgitos) ou vetor de c\u00f3digos.}
 
 \item{ano}{Ano do ranking.}
 
 \item{etapa}{Etapa: \code{fundamental_i}, \code{fundamental_ii} ou \code{ensino_medio}.}
 
-\item{rede}{Rede: \code{Municipal}, \code{Estadual}, \code{Privada}, \code{Pública} ou \code{Todas}.}
+\item{rede}{Rede: \code{Municipal}, \code{Estadual}, \code{Privada}, \verb{P\\u00fablica} ou \code{Todas}.}
 
 \item{indicador}{Identificador do indicador em \code{ranking_escola} (opcional;
-padrão definido pela \code{etapa}).}
+padr\u00e3o definido pela \code{etapa}).}
 
-\item{top}{Número máximo de linhas a retornar na consulta (opcional).}
+\item{top}{N\u00famero m\u00e1ximo de linhas a retornar na consulta (opcional).}
 }
 \value{
 Objeto lazy de classe \code{eduBR_ranking}.
 }
 \description{
-Consulta preguiçosa os rankings de \code{analytics.ranking_escola} para escolas
-de um município, filtrando por etapa, rede e ano. A etapa mapeia para um
-indicador padrão (ex.: Fundamental I -> \code{ideb_anos_iniciais}), que pode
+Consulta pregui\u00e7osa os rankings de \code{analytics.ranking_escola} para escolas
+de um munic\u00edpio, filtrando por etapa, rede e ano. A etapa mapeia para um
+indicador padr\u00e3o (ex.: Fundamental I -> \code{ideb_anos_iniciais}), que pode
 ser sobrescrito por \code{indicador}.
 }
