@@ -470,6 +470,23 @@ eduBR_tool_executar_regressao <- function(sessao) {
     espec <- guardado$espec
     dados <- guardado$dados
 
+    # P2.4: valida compatibilidade quando a spec usa dados de handle
+    if (!is.null(dados)) {
+      base_check <- if (inherits(dados, "eduBR")) consulta(dados) else dados
+      colunas_chk <- as.character(dplyr::tbl_vars(base_check))
+      faltando <- setdiff(c(espec$outcome, espec$predictors, espec$cuts %||% character(0)), colunas_chk)
+      if (length(faltando)) {
+        eduBR_abortar(
+          "parametro_invalido",
+          sprintf(
+            "O handle de dados n\u00e3o cont\u00e9m a(s) coluna(s) exigida(s) pela especifica\u00e7\u00e3o: %s. Colunas dispon\u00edveis (amostra): %s.",
+            paste(faltando, collapse = ", "),
+            paste(utils::head(colunas_chk, 30), collapse = ", ")
+          )
+        )
+      }
+    }
+
     # Conta o recorte no banco antes de coletar (executar_regressao() coleta
     # o recorte filtrado inteiro).
     recorte <- eduBR_espec_tbl(sessao$con, espec, dados)
