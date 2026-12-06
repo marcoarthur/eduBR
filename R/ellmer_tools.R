@@ -199,6 +199,15 @@ eduBR_sessao_nova <- function(con, limites) {
 
 # Condição de erro classificada de uma tool.
 eduBR_erro_tool <- function(tipo, mensagem) {
+  tipos_validos <- c("parametro_invalido", "sem_dados", "limite_excedido", "conexao")
+  if (!is.character(tipo) || length(tipo) != 1L || is.na(tipo) || !tipo %in% tipos_validos) {
+    stop(
+      sprintf("`tipo` de erro inv\u00e1lido: %s. Use um de: %s.",
+              paste(as.character(tipo), collapse = ", "),
+              paste(tipos_validos, collapse = ", ")),
+      call. = FALSE
+    )
+  }
   structure(
     class = c(paste0("eduBR_", tipo), "eduBR_erro_tool", "error", "condition"),
     list(message = mensagem, call = NULL, tipo = tipo)
@@ -455,6 +464,15 @@ eduBR_envelope <- function(dados = list(), grao = NULL, filtros = NULL,
 }
 
 eduBR_envelope_erro <- function(tipo, mensagem, grao = NULL, filtros = NULL) {
+  tipos_validos <- c("parametro_invalido", "sem_dados", "limite_excedido", "conexao")
+  if (!is.character(tipo) || length(tipo) != 1L || is.na(tipo) || !tipo %in% tipos_validos) {
+    stop(
+      sprintf("`tipo` de erro inv\u00e1lido: %s. Use um de: %s.",
+              paste(as.character(tipo), collapse = ", "),
+              paste(tipos_validos, collapse = ", ")),
+      call. = FALSE
+    )
+  }
   eduBR_envelope(
     dados = list(), grao = grao, filtros = filtros, n = 0L,
     erro = list(tipo = tipo, mensagem = mensagem)
