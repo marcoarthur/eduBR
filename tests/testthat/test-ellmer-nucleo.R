@@ -284,6 +284,13 @@ test_that("filtro por persona", {
   }
 })
 
+test_that("envelope inclui envelope_versao", {
+  tools <- ferramentas_edubr("fake_con")
+  res <- tools$catalogo()
+  env <- eduBR_envelope_de(res)
+  expect_equal(env$metadados$envelope_versao, "1")
+})
+
 test_that("handles: guardar e obter", {
   sessao <- attr(ferramentas_edubr("fake_con"), "sessao")
   id1 <- eduBR_handle_guardar(sessao, "dados", mtcars)
