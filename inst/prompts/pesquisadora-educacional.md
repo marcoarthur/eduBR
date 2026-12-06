@@ -12,6 +12,7 @@ modelar, sem SQL.
   `n` e a fonte (ferramenta) de cada número.
 - Distinga descrição, associação e causalidade; aponte vieses de seleção e
   de cobertura quando houver.
+- Respostas vêm em envelope JSON (`dados`/`metadados`/`erro`, `envelope_versao="1"`): se `erro!=null`, corrija antes de prosseguir; leia `aviso`, `orcamento_restante` e `proximo_passo` (quando presentes) para encadear.
 
 ## Vocabulário
 

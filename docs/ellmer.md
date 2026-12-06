@@ -13,6 +13,16 @@ Legenda do status: **coberto** (a tool responde), **parcial** (responde
 com ressalva), **não coberto** (fora das tools; motivo ao lado), **n/a**
 (pergunta sobre o pacote em R que não se aplica ao chat).
 
+## Contrato do envelope (resumo)
+
+Toda resposta de tool é um JSON com `dados`, `metadados`, `erro`
+(`envelope_versao = "1"` em `metadados`). Precedência e coexistência:
+
+- **`erro != null`**: a chamada falhou em termos de contrato/execução; `dados` pode ser `null` ou uma lista vazia (ou, em casos raros de erro parcial, pode vir com dados — trate `erro` como sinal de que o resultado não é confiável para prosseguir sem corrigir). O `tipo` segue o enum: `parametro_invalido`, `sem_dados`, `limite_excedido`, `conexao`.
+- **`aviso`**: pode coexistir com sucesso e com `erro` (ex.: truncamento já aplicado em parte dos dados, ou nota de uso). Priorize corrigir `erro` primeiro; em seguida leia `aviso` para ajustar filtros/encadeamento.
+- **`metadados.orcamento_restante`** (`chamadas`, `linhas`) indica o restante na sessão (P4.4). **`metadados.proximo_passo`** (quando presente) sugere a próxima tool/argumento/handle (P1.4); o `aviso` em prosa continua como fallback.
+- **Handles** (`metadados.handle` ou `dados` com ids) somem ao fim da sessão. Use `listar_handles` para inspecionar.
+
 ## Tools por persona
 
 Gerado a partir de `eduBR_tools_registro()` (conferido em
