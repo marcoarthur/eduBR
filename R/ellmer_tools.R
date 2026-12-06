@@ -772,6 +772,8 @@ eduBR_tool <- function(sessao, nome, fun, descricao, arguments = list(),
 # Handles (D1)
 
 # Guarda um objeto na sessão e devolve o id do handle.
+# O contador é por `prefixo` (tipo): `dados_1`, `dados_2`, ... e `espec_1`,
+# `espec_2`, ... são independentes.
 # `tool_origem` é o nome da tool/função que criou (opcional). `filtros` é uma
 # lista nomeada (opcional). `n` é o número de linhas conhecido (opcional).
 eduBR_handle_guardar <- function(sessao, prefixo, obj, descricao = NULL,
