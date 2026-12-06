@@ -373,6 +373,7 @@ eduBR_tool_especificar_regressao <- function(sessao) {
       grao = "especifica\u00e7\u00e3o de regress\u00e3o",
       filtros = list(fonte = fonte, dados_id = dados_id),
       handle = id,
+      proximo_passo = list(tool = "executar_regressao", argumento = "espec_id", handle = id),
       aviso = sprintf(
         "Especifica\u00e7\u00e3o guardada em %s; rode-a com `executar_regressao(espec_id = \"%s\")`.",
         id, id

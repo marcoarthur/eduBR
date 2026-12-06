@@ -296,6 +296,16 @@ test_that("envelope inclui envelope_versao e orcamento_restante", {
   expect_true(is.numeric(env$metadados$orcamento_restante$linhas))
 })
 
+test_that("proximo_passo aparece nos metadados", {
+  tools <- ferramentas_edubr("fake_con")
+  s <- attr(tools, "sessao")
+  env <- eduBR_executar_tool(s, "teste", list(),
+    function() eduBR_resultado(NULL, handle = "dados_1",
+      aviso = "guarde", proximo_passo = list(tool = "t", argumento = "a", handle = "dados_1")))
+  expect_equal(env$metadados$proximo_passo$tool, "t")
+  expect_equal(env$metadados$proximo_passo$handle, "dados_1")
+})
+
 test_that("handles: guardar e obter", {
   sessao <- attr(ferramentas_edubr("fake_con"), "sessao")
   id1 <- eduBR_handle_guardar(sessao, "dados", mtcars)
