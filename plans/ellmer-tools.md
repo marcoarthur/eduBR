@@ -167,3 +167,114 @@ Detalhes e lições: `memory.md` (2026-10-09); curadoria com o chat em
 Agente com memória entre sessões; SQL cru/`show_query()` ao LLM; reescrita
 de funções existentes; `tech-lead.md`/repo `leaflet`; refazer
 `perfil_escola()`/`comparar()`/`escolas_similares()`.
+
+## 7. Melhorias propostas (análise 2026-12)
+
+Fonte: análise crítica da camada `ellmer` (2026-12), registrada aqui para
+execução incremental. Itens priorizados para o próximo ciclo: **P1.1,
+P3.4, P4.2** (ver “Execução imediata” abaixo). O restante fica como
+backlog priorizado.
+
+### 7.1 Envelope (`eduBR_resultado()`)
+
+- **P1.1 (alta, baixa)**: adicionar `metadados$envelope_versao = "1"` em
+  toda tool. Teste: varrer o JSON de todas as tools e exigir o campo.
+- **P1.2 (alta, baixa)**: documentar precedência: se `erro != NULL`,
+  `dados` pode ser `null` ou parcial; `aviso` pode coexistir. Registrar
+  em `docs/ellmer.md` e nos prompts quando relevante.
+- **P1.3 (média)**: esquematizar `contexto` por tool (tabela em
+  `docs/ellmer.md`) e validar no teste de contrato.
+- **P1.4 (alta, média)**: introduzir `metadados$proximo_passo = list(tool,
+  argumento, handle)` quando houver encadeamento (ex.: tools que geram
+  handle), mantendo `aviso` em prosa como fallback. Testar com modelo
+  pequeno (ex.: `qwen3.5:9b`) que o campo é seguido.
+- **P1.5 (baixa, média)**: separar `colunas_omitidas` em
+  `colunas_pii`/`colunas_geometria`/`colunas_redundantes` (ou adicionar
+  campos opcionais; mínimo: manter atual + campos opcionais).
+
+### 7.2 Handles (`eduBR_handle_guardar/obter`)
+
+- **P2.1 (alta, baixa)**: `listar_handles` retorna por handle
+  `{id, tipo, tool_origem, filtros, n, criado_em, usado_em}`. Teste:
+  sessão com dois `dados_*` e modelo escolhe o correto.
+- **P2.2 (baixa)**: documentar explicitamente se contador é por tipo ou
+  global; decidir e testar.
+- **P2.3 (média)**: `liberar_handle(id)` (tool `sessao`) para objetos
+  grandes; contabilizar no ledger.
+- **P2.4 (média, baixa)**: validar compatibilidade antes do `collect` em
+  `executar_regressao` (colunas `outcome`+`predictors`+`cuts` do handle
+  vs spec); senão `parametro_invalido` acionável.
+- **P2.5 (média)**: registrar no ledger `handle_criado`/`handle_usado`
+  com `n` para orçamento (ver 7.4).
+
+### 7.3 Ledger (`ledger(tools)`, persistência D7)
+
+- **P3.1 (média)**: invariante testada `expect_ledger_sem_pii()` (lista
+  fixa de campos/campos nomeados que não podem aparecer em `args`).
+- **P3.2 (média)**: `sessao_id` (UUID) em `ferramentas_edubr()`,
+  gravado em toda linha e no CSV (`<R_user_dir>/ledger/<sessao_id>.csv`).
+- **P3.3 (média)**: separar `n_linhas_devolvidas` e `n_linhas_coletadas`
+  no registro; orçamento usa `coletadas` para treino e `devolvidas` para
+  teto de 1000.
+- **P3.4 (alta, baixa)**: `erro` como enum consistente com `erro.tipo`
+  do envelope (`NULL`, `parametro_invalido`, `sem_dados`,
+  `limite_excedido`, `conexao`), não texto livre; teste de consistência
+  envelope × ledger.
+- **P3.5 (baixa)**: documentar path do CSV e política (usuário pode
+  apagar).
+- **P3.6 (baixa)**: opcional, tokens prompt/resposta quando provedor
+  expuser.
+
+### 7.4 Orçamento (D8 + limites)
+
+- **P4.1 (média)**: definir regra de `max_linhas_total`: conta linhas
+  **devolvidas ao modelo** + linhas de **handles criados uma vez** (não
+  reuso); ledger registra `handle_criado` com `n`.
+- **P4.2 (alta, baixa)**: subtipos no erro `limite_excedido`/limites:
+  distinguir `orcamento` (chamadas/linhas esgotados) vs
+  `timeout_consulta` vs `timeout_computo`, com mensagens acionáveis.
+  (Implementação inicial pode começar por `orcamento` vs `timeout_*` no
+  envelope; enum estendido conforme necessidade.)
+- **P4.3 (baixa)**: opcional `max_chamadas_por_tool` em `limites`.
+- **P4.4 (média)**: `metadados.orcamento_restante = list(chamadas,
+  linhas)` em toda resposta.
+- **P4.5 (média)**: para `treinar_floresta`, guardar teto preventivo
+  (`trees ≤ 500`, `num.threads = 2`) e nota de que `ranger` em C pode
+  não respeitar `setTimeLimit`; considerar timeout de computo separado
+  como best effort.
+- **P4.6 (média, teste)**: regressão: 3 regressões sobre o mesmo
+  `dados_1` não estouram `max_linhas_total` por reuso.
+
+### 7.5 Transversais
+
+- **P5.1**: `metadados.tipos` para colunas convertidas de `integer64`
+  (ou nota padronizada), complementando os prompts.
+- **P5.2**: teste anti-vazamento também em `filtros`/`contexto` contra
+  códigos físicos `tp_*`/`in_*` quando aplicável.
+- **P5.3 (média)**: `metadados.cobertura = list(coluna = n_validos)`
+  quando houver NULLs relevantes (necessário para persona
+  `analista-espacial` / IVET).
+
+### 7.6 Execução imediata (próximos PRs, TDD)
+
+Objetivo: fechar o ciclo **P1.1 + P3.4 + P4.2** em pequenos PRs, na
+ordem abaixo (cada PR independente quando possível, mas P3.4/P4.2 tocam
+o núcleo de erro):
+
+1. **PR-A (P1.1)**: adicionar `envelope_versao = "1"` em
+   `eduBR_resultado()`/helpers; teste varrendo todas as tools (incl.
+   caminhos de erro) exige o campo.
+2. **PR-B (P3.4)**: padronizar `erro.tipo` como enum
+   (`parametro_invalido`, `sem_dados`, `limite_excedido`, `conexao`),
+   remover textos livres divergentes no código de tools; ajustar
+   `eduBR_abortar()`/classificação e testes (incl. consistência com
+   ledger quando aplicável).
+3. **PR-C (P4.2)**: introduzir subtipos de limite/timeout no envelope
+   (ex.: `erro.subtipo`: `orcamento`, `timeout_consulta`,
+   `timeout_computo`) com mensagens acionáveis; atualizar orçamento e
+   chamadas com timeout; testes.
+
+Critérios de aceite para 7.6: `devtools::test()` (unitários) verde;
+smoke manual opcional; cada PR com mensagem PT-BR no padrão do repo e
+docs mínimas atualizadas se necessário (`docs/ellmer.md`, prompts só se
+o texto de erro mudar visivelmente).
