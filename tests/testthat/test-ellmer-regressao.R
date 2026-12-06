@@ -427,6 +427,14 @@ test_that("listar_handles: vazio, depois tipos e descrições", {
   expect_true(all(vapply(r$env$dados, function(x) "usado_em" %in% names(x), logical(1))))
 })
 
+test_that("liberar_handle remove o handle", {
+  s <- nova_sessao()
+  r <- chamar(s$tools$liberar_handle, id = "dados_1")
+  expect_null(r$env$erro)
+  r <- chamar(s$tools$listar_handles)
+  expect_length(r$env$dados, 0L)
+})
+
 test_that("handles: descrição opcional e retrocompatível", {
   sessao <- attr(ferramentas_edubr("fake_con"), "sessao")
   expect_equal(eduBR_handle_guardar(sessao, "dados", 1), "dados_1")

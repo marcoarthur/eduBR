@@ -755,3 +755,27 @@ eduBR_tool_listar_handles <- function(sessao) {
     titulo = "Handles da sess\u00e3o"
   )
 }
+
+eduBR_tool_liberar_handle <- function(sessao) {
+  fun <- function(id) {
+    eduBR_handle_liberar(sessao, id)
+    eduBR_resultado(
+      tibble::tibble(id = id, liberado = TRUE),
+      grao = "handle",
+      aviso = sprintf("Handle %s liberado desta sess\u00e3o.", id)
+    )
+  }
+  eduBR_tool(
+    sessao, "liberar_handle", fun,
+    descricao = paste0(
+      "Remove um handle da sess\u00e3o (libera mem\u00f3ria) pelo `id` retornado por ",
+      "outras ferramentas (ex.: \"dados_1\", \"espec_2\"). Ap\u00f3s liberar, o ",
+      "id n\u00e3o pode mais ser usado; `listar_handles` deixa de exibi-lo. ",
+      "Use quando n\u00e3o precisar mais de um objeto grande guardado."
+    ),
+    arguments = list(
+      id = ellmer::type_string("Id do handle a liberar (ex.: \"dados_1\").")
+    ),
+    titulo = "Liberar handle"
+  )
+}

@@ -877,6 +877,22 @@ eduBR_handle_obter <- function(sessao, id) {
   get(id, envir = h$objetos, inherits = FALSE)
 }
 
+eduBR_handle_liberar <- function(sessao, id) {
+  if (!is.character(id) || length(id) != 1L || is.na(id) ||
+      !exists(id, envir = sessao$handles$objetos, inherits = FALSE)) {
+    eduBR_abortar(
+      "parametro_invalido",
+      sprintf(
+        "handle inexistente: %s. Nada foi liberado.",
+        if (is.character(id) && length(id) == 1L) id else "?"
+      )
+    )
+  }
+  rm(list = id, envir = sessao$handles$objetos)
+  sessao$handles$indice[[id]] <- NULL
+  invisible(id)
+}
+
 # ---------------------------------------------------------------------------
 # Tools
 
@@ -1000,6 +1016,10 @@ eduBR_tools_registro <- function() {
     ),
     listar_handles = list(
       criar = eduBR_tool_listar_handles,
+      personas = c("pesquisadora-educacional", "especialista-ml")
+    ),
+    liberar_handle = list(
+      criar = eduBR_tool_liberar_handle,
       personas = c("pesquisadora-educacional", "especialista-ml")
     ),
     features_escola = list(

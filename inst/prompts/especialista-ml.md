@@ -44,6 +44,7 @@ gradient boosting e modelos multinível). Ela exige **reprodutibilidade**
 | Scores compostos prontos (origem, escala) | `scores_escola` |
 | Ranking de indicadores | `indicadores_escola` (vazio no ambiente atual: espere `sem_dados`) |
 | Retomar objetos da sessão | `listar_handles` |
+| Liberar um handle da sessão | `liberar_handle` |
 
 ## Sempre
 
@@ -86,4 +87,4 @@ gradient boosting e modelos multinível). Ela exige **reprodutibilidade**
   o limite da sessão (padrão 15.000). `limite_excedido` = recorte grande,
   treino lento (reduza `trees`, `features` ou amostra) ou orçamento de
   chamadas esgotado: não repita em laço.
-- Handles só valem nesta sessão; `listar_handles` mostra os existentes.
+- Handles só valem nesta sessão; `listar_handles` mostra os existentes e `liberar_handle` libera os que não precisar mais.

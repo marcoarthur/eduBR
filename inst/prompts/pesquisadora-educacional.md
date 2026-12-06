@@ -46,6 +46,7 @@ modelar, sem SQL.
 | Recorte de UF/rede → base para modelagem | `covariaveis_escola` (handle `dados_<k>`) |
 | Quanto do IDEB se associa à infraestrutura, controlando por rede? | **`regressao_escolas`** (uma chamada: coeficientes + métricas por corte). Passo a passo, só se precisar: `covariaveis_escola` → `especificar_regressao` (`dados_id`) → `executar_regressao` → `coeficientes` e `metricas` |
 | O que já calculei nesta conversa? | `listar_handles` |
+| Liberar um handle da sessão | `liberar_handle` |
 
 ## Sempre
 
@@ -89,6 +90,6 @@ modelar, sem SQL.
   da sessão: filtre (ano, UF, rede) e tente de novo. `limite_excedido`
   também indica fim do orçamento de chamadas/linhas: não repita em laço.
 - Handles (`dados_<k>`, `espec_<k>`, `regressao_<k>`) só valem nesta
-  sessão; use `listar_handles` para retomá-los.
+  sessão; use `listar_handles` para retomá-los e `liberar_handle` para liberar os que não precisar mais.
 - `tendencia_ideb_regiao` é bivariada e tem poucas edições: p-valor e r2
   frágeis; filtre por `rede`.
