@@ -457,7 +457,7 @@ eduBR_envelope <- function(dados = list(), grao = NULL, filtros = NULL,
                            n = length(dados), n_total = NULL,
                            truncado = FALSE, aviso = NULL, handle = NULL,
                            colunas_omitidas = character(0), erro = NULL,
-                           contexto = NULL) {
+                           contexto = NULL, proximo_passo = NULL) {
   metadados <- list(
     envelope_versao = "1",
     grao = grao,
@@ -469,9 +469,11 @@ eduBR_envelope <- function(dados = list(), grao = NULL, filtros = NULL,
     handle = handle,
     colunas_omitidas = I(as.character(colunas_omitidas))
   )
-  # Campo opcional: identificação do objeto consultado (ex.: a escola).
   if (!is.null(contexto)) {
     metadados$contexto <- contexto
+  }
+  if (!is.null(proximo_passo)) {
+    metadados$proximo_passo <- proximo_passo
   }
   list(dados = dados, metadados = metadados, erro = erro)
 }
@@ -501,12 +503,15 @@ eduBR_envelope_erro <- function(tipo, mensagem, grao = NULL, filtros = NULL,
 # eduBR, tbl lazy, data frame ou NULL. `contexto` (opcional) é uma lista
 # serializável que vai para `metadados$contexto`. `n_padrao` (opcional)
 # substitui `limites$n_padrao` quando o modelo não informa `n` (ex.: prévias).
+# `proximo_passo` (opcional) é uma lista com sugestão estruturada
+# (ex.: list(tool="...", argumento="...", handle="...")) para encadeamento.
 eduBR_resultado <- function(dados = NULL, grao = NULL, filtros = NULL,
                             handle = NULL, aviso = NULL, contexto = NULL,
-                            n_padrao = NULL) {
+                            n_padrao = NULL, proximo_passo = NULL) {
   structure(
     list(dados = dados, grao = grao, filtros = filtros, handle = handle,
-         aviso = aviso, contexto = contexto, n_padrao = n_padrao),
+         aviso = aviso, contexto = contexto, n_padrao = n_padrao,
+         proximo_passo = proximo_passo),
     class = "eduBR_resultado_tool"
   )
 }
@@ -599,7 +604,8 @@ eduBR_montar_envelope <- function(sessao, res, n = NULL) {
   if (is.null(x)) {
     return(eduBR_envelope(
       dados = list(), grao = res$grao, filtros = res$filtros, n = 0L,
-      aviso = res$aviso, handle = res$handle, contexto = res$contexto
+      aviso = res$aviso, handle = res$handle, contexto = res$contexto,
+      proximo_passo = res$proximo_passo
     ))
   }
   if (!(is.data.frame(x) || inherits(x, "eduBR") || eduBR_lazy(x))) {
@@ -661,6 +667,7 @@ eduBR_montar_envelope <- function(sessao, res, n = NULL) {
       dados = list(), grao = res$grao, filtros = res$filtros, n = 0L,
       n_total = 0L, aviso = aviso, handle = res$handle,
       colunas_omitidas = ser$omitidas, contexto = res$contexto,
+      proximo_passo = res$proximo_passo,
       erro = list(
         tipo = "sem_dados",
         mensagem = paste0(
@@ -677,7 +684,7 @@ eduBR_montar_envelope <- function(sessao, res, n = NULL) {
     dados = ser$dados, grao = res$grao, filtros = res$filtros,
     n = length(ser$dados), n_total = n_total, truncado = truncado,
     aviso = aviso, handle = res$handle, colunas_omitidas = ser$omitidas,
-    contexto = res$contexto
+    contexto = res$contexto, proximo_passo = res$proximo_passo
   )
 }
 

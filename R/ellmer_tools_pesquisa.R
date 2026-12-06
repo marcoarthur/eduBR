@@ -557,6 +557,8 @@ eduBR_tool_covariaveis_escola <- function(sessao) {
                      ativas = ativas),
       handle = id,
       n_padrao = 10L,
+      proximo_passo = list(tool = "especificar_regressao", argumento = "dados_id",
+                           handle = id),
       aviso = sprintf(
         paste0(
           "Pr\u00e9via: a base completa (uma linha por escola) fica no handle ",
