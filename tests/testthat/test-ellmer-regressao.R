@@ -419,6 +419,12 @@ test_that("listar_handles: vazio, depois tipos e descrições", {
                fixed = TRUE)
   expect_match(desc[3], "espec_1: 2 modelo(s)", fixed = TRUE)
   expect_true(all(tipos %in% eduBR_tipos_handle()))
+  # campos ricos (P2.1)
+  expect_true(all(vapply(r$env$dados, function(x) "tool_origem" %in% names(x), logical(1))))
+  expect_true(all(vapply(r$env$dados, function(x) "filtros" %in% names(x), logical(1))))
+  expect_true(all(vapply(r$env$dados, function(x) "n" %in% names(x), logical(1))))
+  expect_true(all(vapply(r$env$dados, function(x) "criado_em" %in% names(x), logical(1))))
+  expect_true(all(vapply(r$env$dados, function(x) "usado_em" %in% names(x), logical(1))))
 })
 
 test_that("handles: descrição opcional e retrocompatível", {
