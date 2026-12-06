@@ -437,6 +437,7 @@ eduBR_envelope <- function(dados = list(), grao = NULL, filtros = NULL,
                            colunas_omitidas = character(0), erro = NULL,
                            contexto = NULL) {
   metadados <- list(
+    envelope_versao = "1",
     grao = grao,
     filtros = eduBR_filtros_json(filtros),
     n = as.integer(n),
