@@ -13,6 +13,26 @@ Legenda do status: **coberto** (a tool responde), **parcial** (responde
 com ressalva), **não coberto** (fora das tools; motivo ao lado), **n/a**
 (pergunta sobre o pacote em R que não se aplica ao chat).
 
+## Contrato do envelope (resumo)
+
+Toda resposta de tool é um JSON com `dados`, `metadados`, `erro`
+(`envelope_versao = "1"` em `metadados`). Precedência e coexistência:
+
+- **`erro != null`**: a chamada falhou em termos de contrato/execução; `dados` pode ser `null` ou uma lista vazia (ou, em casos raros de erro parcial, pode vir com dados — trate `erro` como sinal de que o resultado não é confiável para prosseguir sem corrigir). O `tipo` segue o enum: `parametro_invalido`, `sem_dados`, `limite_excedido`, `conexao`.
+- **`aviso`**: pode coexistir com sucesso e com `erro` (ex.: truncamento já aplicado em parte dos dados, ou nota de uso). Priorize corrigir `erro` primeiro; em seguida leia `aviso` para ajustar filtros/encadeamento.
+- **`metadados.orcamento_restante`** (`chamadas`, `linhas`) indica o restante na sessão (P4.4). **`metadados.proximo_passo`** (quando presente) sugere a próxima tool/argumento/handle (P1.4); o `aviso` em prosa continua como fallback.
+- **Handles** (`metadados.handle` ou `dados` com ids) somem ao fim da sessão. Use `listar_handles` para inspecionar.
+
+## Contexto por tool (exemplos)
+
+`metadados.contexto` é opcional (objeto/lista). Exemplos observados:
+
+- `perfil_escola`: identifica a escola consultada (ex.: `co_entidade`, `nome`, `rede`, `municipio`, `uf`) para ajudar a interpretar comparativos.
+- `covariaveis_escola`: inclui `handle` (`dados_<k>`), `ano_censo`, `edicao_ideb`, `colunas`, `respostas`, `n_escolas`, `n_com_ideb`, `cortes` (colunas úteis para corte).
+- `especificar_regressao`: inclui `handle` (`espec_<k>`), `outcome`, `predictors`, `cuts`, `modelo`, `filtro`.
+- `executar_regressao`: inclui `handle` (`regressao_<k>`), `espec_id`, `formula`, `modelo`, `n_recorte`, `n_usado`, `n_cortes`, `n_ajustados`.
+- Demais tools: geralmente sem `contexto` (ou campos específicos documentados nas transcrições da vignette quando existirem).
+
 ## Tools por persona
 
 Gerado a partir de `eduBR_tools_registro()` (conferido em
