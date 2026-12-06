@@ -286,11 +286,14 @@ test_that("filtro por persona", {
   }
 })
 
-test_that("envelope inclui envelope_versao", {
+test_that("envelope inclui envelope_versao e orcamento_restante", {
   tools <- ferramentas_edubr("fake_con")
   res <- tools$catalogo()
   env <- eduBR_envelope_de(res)
   expect_equal(env$metadados$envelope_versao, "1")
+  expect_true(!is.null(env$metadados$orcamento_restante))
+  expect_true(is.numeric(env$metadados$orcamento_restante$chamadas))
+  expect_true(is.numeric(env$metadados$orcamento_restante$linhas))
 })
 
 test_that("handles: guardar e obter", {

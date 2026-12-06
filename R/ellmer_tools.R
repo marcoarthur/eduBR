@@ -690,6 +690,12 @@ eduBR_executar_tool <- function(sessao, nome, args, fun) {
   estouro <- eduBR_orcamento_estourado(sessao)
   if (!is.null(estouro)) {
     env <- eduBR_envelope_erro("limite_excedido", estouro, subtipo = "orcamento")
+    led <- sessao$ledger
+    lim <- sessao$limites
+    env$metadados$orcamento_restante <- list(
+      chamadas = max(0L, as.integer(lim$max_chamadas) - led$n_chamadas),
+      linhas = max(0L, as.integer(eduBR_orcamento_linhas_restantes(sessao)))
+    )
     eduBR_ledger_registrar(
       sessao, nome, args, 0L, duracao(), "limite_excedido", contar = FALSE
     )
@@ -707,6 +713,13 @@ eduBR_executar_tool <- function(sessao, nome, args, fun) {
     }
   )
   env <- eduBR_anti_vazamento(env)
+  # P4.4: orçamento restante
+  led <- sessao$ledger
+  lim <- sessao$limites
+  env$metadados$orcamento_restante <- list(
+    chamadas = max(0L, as.integer(lim$max_chamadas) - led$n_chamadas),
+    linhas = max(0L, as.integer(eduBR_orcamento_linhas_restantes(sessao)))
+  )
   eduBR_ledger_registrar(
     sessao, nome, args, length(env$dados), duracao(),
     if (is.null(env$erro)) NA_character_ else env$erro$tipo
