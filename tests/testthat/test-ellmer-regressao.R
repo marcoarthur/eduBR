@@ -496,8 +496,8 @@ test_that("regressao_escolas: fluxo completo numa chamada (#81)", {
   for (marca in c("model_fit", "<environment", "clean.", "analytics.")) {
     expect_false(grepl(marca, r$json, fixed = TRUE), info = marca)
   }
-  # uma chamada no ledger (as etapas internas não contam)
-  expect_equal(ledger(tools)$tool, "regressao_escolas")
+  # uma chamada no ledger (as etapas internas não contam; handle_criado é log interno)
+  expect_equal(ledger(tools)$tool[ledger(tools)$tool != "handle_criado"], "regressao_escolas")
 })
 
 test_that("regressao_escolas: erros acionáveis e personas", {
