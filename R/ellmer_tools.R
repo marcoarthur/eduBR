@@ -251,20 +251,32 @@ eduBR_erro_de_banco <- function(e) {
           paste(deparse(conditionCall(e)), collapse = " "))
 }
 
-# Classifica uma condição de erro em list(tipo, mensagem).
+# Classifica uma condição de erro em list(tipo, mensagem, subtipo).
 eduBR_classificar_erro <- function(e, sessao = NULL) {
   msg <- conditionMessage(e)
+  subtipo <- NULL
   if (inherits(e, "eduBR_erro_tool")) {
     tipo <- e$tipo
-  } else if (grepl(paste0("statement timeout|canceling statement|",
-                          "reached elapsed time limit|",
-                          "reached CPU time limit"),
+  } else if (grepl(paste0("statement timeout|canceling statement"),
                    msg, ignore.case = TRUE)) {
     tipo <- "limite_excedido"
+    subtipo <- "timeout_consulta"
     msg <- sprintf(
       paste0(
         "A consulta excedeu o tempo limite de %s s e foi interrompida. ",
         "Filtre mais (UF, munic\u00edpio, ano, etapa) ou pe\u00e7a menos linhas."
+      ),
+      format(sessao$limites$timeout_s %||% NA)
+    )
+  } else if (grepl(paste0("reached elapsed time limit|",
+                          "reached CPU time limit"),
+                   msg, ignore.case = TRUE)) {
+    tipo <- "limite_excedido"
+    subtipo <- "timeout_computo"
+    msg <- sprintf(
+      paste0(
+        "O processamento excedeu o tempo limite de %s s e foi interrompido. ",
+        "Pe\u00e7a menos dados ou simplifique a an\u00e1lise."
       ),
       format(sessao$limites$timeout_s %||% NA)
     )
@@ -277,8 +289,9 @@ eduBR_classificar_erro <- function(e, sessao = NULL) {
       (tipo == "conexao" || eduBR_mensagem_sensivel(msg, sessao))) {
     tipo <- "conexao"
     msg <- eduBR_mensagem_conexao()
+    subtipo <- NULL
   }
-  list(tipo = tipo, mensagem = msg)
+  list(tipo = tipo, mensagem = msg, subtipo = subtipo)
 }
 
 `%||%` <- function(x, y) if (is.null(x)) y else x
@@ -463,7 +476,8 @@ eduBR_envelope <- function(dados = list(), grao = NULL, filtros = NULL,
   list(dados = dados, metadados = metadados, erro = erro)
 }
 
-eduBR_envelope_erro <- function(tipo, mensagem, grao = NULL, filtros = NULL) {
+eduBR_envelope_erro <- function(tipo, mensagem, grao = NULL, filtros = NULL,
+                               subtipo = NULL) {
   tipos_validos <- c("parametro_invalido", "sem_dados", "limite_excedido", "conexao")
   if (!is.character(tipo) || length(tipo) != 1L || is.na(tipo) || !tipo %in% tipos_validos) {
     stop(
@@ -473,9 +487,13 @@ eduBR_envelope_erro <- function(tipo, mensagem, grao = NULL, filtros = NULL) {
       call. = FALSE
     )
   }
+  erro <- list(tipo = tipo, mensagem = mensagem)
+  if (!is.null(subtipo)) {
+    erro$subtipo <- subtipo
+  }
   eduBR_envelope(
     dados = list(), grao = grao, filtros = filtros, n = 0L,
-    erro = list(tipo = tipo, mensagem = mensagem)
+    erro = erro
   )
 }
 
@@ -671,7 +689,7 @@ eduBR_executar_tool <- function(sessao, nome, args, fun) {
 
   estouro <- eduBR_orcamento_estourado(sessao)
   if (!is.null(estouro)) {
-    env <- eduBR_envelope_erro("limite_excedido", estouro)
+    env <- eduBR_envelope_erro("limite_excedido", estouro, subtipo = "orcamento")
     eduBR_ledger_registrar(
       sessao, nome, args, 0L, duracao(), "limite_excedido", contar = FALSE
     )
@@ -685,7 +703,7 @@ eduBR_executar_tool <- function(sessao, nome, args, fun) {
     }),
     error = function(e) {
       cl <- eduBR_classificar_erro(e, sessao)
-      eduBR_envelope_erro(cl$tipo, cl$mensagem)
+      eduBR_envelope_erro(cl$tipo, cl$mensagem, subtipo = cl$subtipo)
     }
   )
   env <- eduBR_anti_vazamento(env)

@@ -189,6 +189,7 @@ test_that("orçamento: max_chamadas e max_linhas_total", {
   expect_null(chamar(t)$erro)
   res <- chamar(t)
   expect_equal(res$erro$tipo, "limite_excedido")
+  expect_equal(res$erro$subtipo, "orcamento")
   expect_equal(executou, 2L)
   led <- ledger(tools)
   expect_equal(nrow(led), 3L)
@@ -202,6 +203,7 @@ test_that("orçamento: max_chamadas e max_linhas_total", {
   expect_match(res$metadados$aviso, "orçamento")
   res <- chamar(t)
   expect_equal(res$erro$tipo, "limite_excedido")
+  expect_equal(res$erro$subtipo, "orcamento")
   expect_length(res$dados, 0L)
 })
 
