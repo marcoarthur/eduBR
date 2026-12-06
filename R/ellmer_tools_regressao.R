@@ -723,17 +723,16 @@ eduBR_tool_listar_handles <- function(sessao) {
   eduBR_tool(
     sessao, "listar_handles", fun,
     descricao = paste0(
-      "Lista os handles (ids de objetos guardados) desta sess\u00e3o, na ordem ",
-      "de cria\u00e7\u00e3o: `id` (ex.: \"dados_1\"), `tipo` (",
+      "Lista os handles (objetos guardados) desta sess\u00e3o na ordem de cria\u00e7\u00e3o. ",
+      "Cada linha tem: `id`, `tipo` (",
       paste(eduBR_tipos_handle(), collapse = ", "),
-      ") e uma `descricao` curta de origem (ex.: \"covariaveis_escola uf=AC ",
-      "rede=Municipal\"). Use para retomar um encadeamento sem refazer ",
-      "consultas: `dados_<k>` vai em `especificar_regressao(dados_id=)`, ",
-      "`espec_<k>` em `executar_regressao`, `regressao_<k>` em ",
-      "`coeficientes`/`metricas`; no fluxo de ML, `treino_<k>` vai em ",
-      "`treinar_floresta`, `teste_<k>` e `floresta_<k>` em ",
-      "`metricas_floresta`. Handles somem ao fim da sess\u00e3o. N\u00e3o ",
-      "recebe argumentos."
+      "), `tool_origem` (tool que criou, quando dispon\u00edvel), `filtros` (lista), ",
+      "`n` (linhas conhecidas, se aplic\u00e1vel), `criado_em`/`usado_em` (timestamps) ",
+      "e `descricao` curta. Use para retomar um encadeamento: `dados_<k>` em ",
+      "`especificar_regressao(dados_id=)`, `espec_<k>` em `executar_regressao`, ",
+      "`regressao_<k>` em `coeficientes`/`metricas`; no fluxo de ML, `treino_<k>` ",
+      "em `treinar_floresta`, `teste_<k>` e `floresta_<k>` em `metricas_floresta`. ",
+      "Handles somem ao fim da sess\u00e3o. N\u00e3o recebe argumentos."
     ),
     titulo = "Handles da sess\u00e3o"
   )

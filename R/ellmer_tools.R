@@ -764,9 +764,11 @@ eduBR_tool <- function(sessao, nome, fun, descricao, arguments = list(),
 # ---------------------------------------------------------------------------
 # Handles (D1)
 
-# `descricao` (opcional) é um texto curto mostrado por `listar_handles`
-# (ex.: "covariaveis_escola uf=AC rede=Municipal").
-eduBR_handle_guardar <- function(sessao, prefixo, obj, descricao = NULL) {
+# Guarda um objeto na sessão e devolve o id do handle.
+# `tool_origem` é o nome da tool/função que criou (opcional). `filtros` é uma
+# lista nomeada (opcional). `n` é o número de linhas conhecido (opcional).
+eduBR_handle_guardar <- function(sessao, prefixo, obj, descricao = NULL,
+                                  tool_origem = NULL, filtros = NULL, n = NULL) {
   if (!is.character(prefixo) || length(prefixo) != 1L || is.na(prefixo) ||
       !grepl("^[a-z][a-z0-9_]*$", prefixo)) {
     stop("`prefixo` deve ser um identificador em min\u00fasculas.", call. = FALSE)
@@ -775,22 +777,65 @@ eduBR_handle_guardar <- function(sessao, prefixo, obj, descricao = NULL) {
       (!is.character(descricao) || length(descricao) != 1L || is.na(descricao))) {
     stop("`descricao` deve ser NULL ou uma string.", call. = FALSE)
   }
+  if (!is.null(tool_origem) &&
+      (!is.character(tool_origem) || length(tool_origem) != 1L || is.na(tool_origem))) {
+    stop("`tool_origem` deve ser NULL ou uma string.", call. = FALSE)
+  }
   h <- sessao$handles
   k <- (h$contadores[[prefixo]] %||% 0L) + 1L
   h$contadores[[prefixo]] <- k
   id <- paste0(prefixo, "_", k)
   assign(id, obj, envir = h$objetos)
-  h$indice[[id]] <- list(tipo = prefixo, descricao = descricao %||% "")
+  # descricão legível
+  if (is.null(descricao)) {
+    descricao <- if (!is.null(tool_origem)) {
+      eduBR_handle_descrever(tool_origem, filtros %||% list())
+    } else {
+      ""
+    }
+  }
+  h$indice[[id]] <- list(
+    tipo = prefixo,
+    tool_origem = tool_origem %||% NA_character_,
+    filtros = filtros %||% list(),
+    n = if (is.null(n)) NA_integer_ else as.integer(n),
+    criado_em = Sys.time(),
+    usado_em = NULL,
+    descricao = descricao
+  )
   id
 }
 
-# Handles da sessão, na ordem de criação: data frame (id, tipo, descricao).
+# Handles da sessão, na ordem de criação.
 eduBR_handle_listar <- function(sessao) {
   idx <- sessao$handles$indice %||% list()
+  if (!length(idx)) {
+    return(data.frame(
+      id = character(0), tipo = character(0), tool_origem = character(0),
+      filtros = I(list()), n = integer(0), criado_em = as.POSIXct(character(0)),
+      usado_em = as.POSIXct(character(0)), descricao = character(0),
+      stringsAsFactors = FALSE
+    ))
+  }
+  ids <- names(idx)
   data.frame(
-    id = names(idx) %||% character(0),
-    tipo = vapply(idx, `[[`, character(1), "tipo", USE.NAMES = FALSE),
-    descricao = vapply(idx, `[[`, character(1), "descricao", USE.NAMES = FALSE),
+    id = ids,
+    tipo = vapply(idx, function(z) z$tipo %||% NA_character_, character(1)),
+    tool_origem = vapply(idx, function(z) z$tool_origem %||% NA_character_, character(1)),
+    filtros = I(lapply(idx, function(z) z$filtros %||% list())),
+    n = vapply(idx, function(z) {
+      v <- z$n
+      if (is.null(v) || (length(v) == 1L && is.na(v))) NA_integer_ else as.integer(v)
+    }, integer(1)),
+    criado_em = as.POSIXct(vapply(idx, function(z) {
+      v <- z$criado_em
+      if (is.null(v)) NA_character_ else format(v, "%Y-%m-%dT%H:%M:%S", tz = "UTC")
+    }, character(1)), tz = "UTC"),
+    usado_em = as.POSIXct(vapply(idx, function(z) {
+      v <- z$usado_em
+      if (is.null(v)) NA_character_ else format(v, "%Y-%m-%dT%H:%M:%S", tz = "UTC")
+    }, character(1)), tz = "UTC"),
+    descricao = vapply(idx, function(z) z$descricao %||% "", character(1)),
     stringsAsFactors = FALSE
   )
 }
@@ -815,7 +860,12 @@ eduBR_handle_obter <- function(sessao, id) {
       )
     )
   }
-  get(id, envir = sessao$handles$objetos, inherits = FALSE)
+  # marca uso
+  h <- sessao$handles
+  if (!is.null(h$indice[[id]])) {
+    h$indice[[id]]$usado_em <- Sys.time()
+  }
+  get(id, envir = h$objetos, inherits = FALSE)
 }
 
 # ---------------------------------------------------------------------------
