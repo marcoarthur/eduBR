@@ -457,7 +457,8 @@ eduBR_envelope <- function(dados = list(), grao = NULL, filtros = NULL,
                            n = length(dados), n_total = NULL,
                            truncado = FALSE, aviso = NULL, handle = NULL,
                            colunas_omitidas = character(0), erro = NULL,
-                           contexto = NULL, proximo_passo = NULL) {
+                           contexto = NULL, proximo_passo = NULL,
+                           cobertura = NULL) {
   metadados <- list(
     envelope_versao = "1",
     grao = grao,
@@ -474,6 +475,9 @@ eduBR_envelope <- function(dados = list(), grao = NULL, filtros = NULL,
   }
   if (!is.null(proximo_passo)) {
     metadados$proximo_passo <- proximo_passo
+  }
+  if (!is.null(cobertura) && length(cobertura)) {
+    metadados$cobertura <- cobertura
   }
   list(dados = dados, metadados = metadados, erro = erro)
 }
@@ -621,6 +625,15 @@ eduBR_montar_envelope <- function(sessao, res, n = NULL) {
     df <- df[seq_len(cap$n), , drop = FALSE]
   }
   n_total <- if (!remoto) nrow(base) else if (!truncado) nrow(df) else NULL
+  # P5.3: cobertura de NAs (n_validos por coluna)
+  cobertura <- NULL
+  if (is.data.frame(df) && nrow(df) > 0) {
+    cov_list <- lapply(df, function(col) {
+      if (any(is.na(col))) sum(!is.na(col)) else NULL
+    })
+    cov_list <- cov_list[!vapply(cov_list, is.null, logical(1))]
+    if (length(cov_list)) cobertura <- cov_list
+  }
 
   if (!is.null(cap$aviso)) {
     avisos <- c(avisos, cap$aviso)
@@ -667,7 +680,7 @@ eduBR_montar_envelope <- function(sessao, res, n = NULL) {
       dados = list(), grao = res$grao, filtros = res$filtros, n = 0L,
       n_total = 0L, aviso = aviso, handle = res$handle,
       colunas_omitidas = ser$omitidas, contexto = res$contexto,
-      proximo_passo = res$proximo_passo,
+      proximo_passo = res$proximo_passo, cobertura = cobertura,
       erro = list(
         tipo = "sem_dados",
         mensagem = paste0(
@@ -684,7 +697,8 @@ eduBR_montar_envelope <- function(sessao, res, n = NULL) {
     dados = ser$dados, grao = res$grao, filtros = res$filtros,
     n = length(ser$dados), n_total = n_total, truncado = truncado,
     aviso = aviso, handle = res$handle, colunas_omitidas = ser$omitidas,
-    contexto = res$contexto, proximo_passo = res$proximo_passo
+    contexto = res$contexto, proximo_passo = res$proximo_passo,
+    cobertura = cobertura
   )
 }
 
