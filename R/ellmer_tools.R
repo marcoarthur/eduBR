@@ -801,14 +801,24 @@ eduBR_handle_guardar <- function(sessao, prefixo, obj, descricao = NULL,
       ""
     }
   }
+  n_rec <- if (is.null(n)) NA_integer_ else as.integer(n)
   h$indice[[id]] <- list(
     tipo = prefixo,
     tool_origem = tool_origem %||% NA_character_,
     filtros = filtros %||% list(),
-    n = if (is.null(n)) NA_integer_ else as.integer(n),
+    n = n_rec,
     criado_em = Sys.time(),
     usado_em = NULL,
     descricao = descricao
+  )
+  # P2.5: registra criação de handle no ledger (não conta como chamada)
+  tryCatch(
+    eduBR_ledger_registrar(
+      sessao, "handle_criado",
+      list(id = id, tipo = prefixo, tool_origem = tool_origem %||% NA_character_),
+      if (is.na(n_rec)) 0L else n_rec, NA_real_, NA_character_, contar = FALSE
+    ),
+    error = function(e) invisible(NULL)
   )
   id
 }
