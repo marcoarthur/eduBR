@@ -10,7 +10,10 @@
 # `limites$max_amostra`. A ordem da amostra é um hash determinístico
 # md5(co_entidade || ':' || semente) com ROW_NUMBER() por etapa: mesma
 # semente, mesmas escolas, sem depender do gerador aleatório do Postgres.
-# O treino usa num.threads = 2 e no máximo 500 árvores.
+# O treino usa num.threads = 2 (teto preventivo) e no máximo 500 árvores (teto
+# preventivo). O ranger (C++) pode não respeitar o limite de tempo via
+# setTimeLimit em alguns casos; o timeout da sessão é best effort e pode não
+# interromper um ajuste longo.
 #
 # Vazamento: a nota que define a classe (e as demais notas SAEB) e o
 # próprio `nivel` nunca entram como preditores; identificadores e rótulos
@@ -751,7 +754,9 @@ eduBR_tool_treinar_floresta <- function(sessao) {
       "Tempo: cresce com \u00e1rvores \u00d7 linhas (3.000 linhas com 100 \u00e1rvores ",
       "levam poucos segundos; 12.000 com 250 passam de 30 s); acima do tempo ",
       "limite por chamada a resposta \u00e9 `limite_excedido`: reduza `trees`, ",
-      "`features` ou a amostra."
+      "`features` ou a amostra. Nota: o motor em C (ranger) pode n\u00e3o respeitar ",
+      "`setTimeLimit` em todos os casos; o timeout da sess\u00e3o \u00e9 best effort ",
+      "e pode n\u00e3o interromper um ajuste muito longo."
     ),
     arguments = list(
       treino_id = ellmer::type_string(
