@@ -243,7 +243,11 @@ backlog priorizado.
   não respeitar `setTimeLimit`; considerar timeout de computo separado
   como best effort.
 - **P4.6 (média, teste)**: regressão: 3 regressões sobre o mesmo
-  `dados_1` não estouram `max_linhas_total` por reuso.
+  `dados_1` não estouram `max_linhas_total` por reuso. **Achado
+  (2026-12-06)**: o custo de `collect()` interno em `executar_regressao()`
+  não é contabilizado no ledger/orçamento das tools ellmer; `handle_criado`
+  já evita recontar a coleta que gerou o handle. Fechamento exige
+  redesign (contabilizar coletas internas), não implementado.
 
 ### 7.5 Transversais
 
