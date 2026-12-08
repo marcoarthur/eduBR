@@ -279,6 +279,18 @@ test_that("anti-vazamento troca schema.tabela pelo domínio", {
   expect_identical(eduBR_anti_vazamento("clean.escolas_x"), "clean.escolas_x")
 })
 
+test_that("anti-vazamento cobre filtros e contexto (P5.2)", {
+  env <- eduBR_envelope(
+    dados = list(),
+    filtros = list(fonte = "clean.escolas"),
+    contexto = list(ref = "clean.inse", aviso = "veja clean.ideb_notas_escolas")
+  )
+  json <- eduBR_envelope_json(env)
+  expect_false(grepl("clean\\.", json))
+  expect_match(json, '"ref":"inse"', fixed = TRUE)
+  expect_match(json, "ideb", fixed = TRUE)
+})
+
 test_that("filtro por persona", {
   expect_error(ferramentas_edubr("fake_con", persona = "x"), "persona")
   for (p in eduBR_personas()) {
