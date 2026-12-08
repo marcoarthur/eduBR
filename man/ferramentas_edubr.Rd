@@ -36,8 +36,10 @@ institucionais identificáveis (endereço, telefone, CEP, CNPJ);
 \item \code{metadados}: \code{grao}, \code{filtros}, \code{n}, \code{n_total}, \code{truncado}, \code{aviso},
 \code{handle}, \code{colunas_omitidas} e, em algumas ferramentas, \code{contexto}
 (identificação do objeto consultado, ex.: a escola em \code{perfil_escola});
-\item \code{erro}: \code{null}, ou \verb{\{tipo, mensagem\}} com \code{tipo} em
+\item \code{erro}: \code{null}, ou \verb{\{tipo, mensagem, subtipo?\}} com \code{tipo} em
 \code{parametro_invalido}, \code{sem_dados}, \code{limite_excedido} ou \code{conexao}.
+Quando \code{tipo == "limite_excedido"}, \code{subtipo} pode ser \code{orcamento},
+\code{timeout_consulta} ou \code{timeout_computo}.
 }
 
 Nenhum retorno expõe nomes físicos de \code{schema.tabela}, SQL ou mensagens

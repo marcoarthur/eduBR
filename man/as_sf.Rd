@@ -4,7 +4,14 @@
 \alias{as_sf}
 \title{Objeto eduBR como \code{sf}}
 \usage{
-as_sf(x, geometry = "geometry", crs = 4674, n = NULL)
+as_sf(
+  x,
+  geometry = "geometry",
+  crs = 4674,
+  n = NULL,
+  validar = c("aviso", "erro", "ignorar"),
+  remover_invalido = FALSE
+)
 }
 \arguments{
 \item{x}{Um objeto \code{eduBR} com coluna de geometria.}
@@ -14,6 +21,12 @@ as_sf(x, geometry = "geometry", crs = 4674, n = NULL)
 \item{crs}{CRS aplicado (padrão \code{4674}, lido do EWKB quando presente).}
 
 \item{n}{Opcional: número máximo de linhas a materializar (\code{LIMIT}).}
+
+\item{validar}{Como tratar geometrias inválidas (não vazias): \code{"aviso"}
+(padrão), \code{"erro"}, ou \code{"ignorar"}.}
+
+\item{remover_invalido}{Se \code{TRUE} (padrão \code{FALSE}), remove linhas com
+geometria inválida (não vazia) após validação.}
 }
 \value{
 Um \code{sf} (\code{data.frame} com coluna \code{sfc} ativa).
@@ -22,9 +35,9 @@ Um \code{sf} (\code{data.frame} com coluna \code{sfc} ativa).
 Materializa um objeto \link{eduBR} e converte a coluna de geometria (hex EWKB,
 SRID 4674 — SIRGAS 2000) em geometria \code{sf}, permitindo mapas com
 \code{ggplot2::geom_sf()} e companhia. Linhas sem geometria (\code{NA}) viram
-geometrias vazias (as linhas são mantidas) e uma mensagem informa
-quantas são. Pedir o \code{sf} já é pedir a materialização, então não há
-aviso de custo; use \code{n} para limitar.
+geometrias vazias (as linhas são mantidas). Por padrão, geometrias
+inválidas geram \code{warning()} com contagem; use \code{validar = "erro"} para
+interromper ou \code{validar = "ignorar"} para só avisar via contagem.
 }
 \details{
 Nas escolas (\code{\link[=escolas]{escolas()}}), a falta de geometria vem da fonte: cerca de
