@@ -198,7 +198,7 @@ eduBR_sessao_nova <- function(con, limites) {
 # Erros (D9)
 
 # Condição de erro classificada de uma tool.
-eduBR_erro_tool <- function(tipo, mensagem) {
+eduBR_erro_tool <- function(tipo, mensagem, subtipo = NULL) {
   tipos_validos <- c("parametro_invalido", "sem_dados", "limite_excedido", "conexao")
   if (!is.character(tipo) || length(tipo) != 1L || is.na(tipo) || !tipo %in% tipos_validos) {
     stop(
@@ -210,12 +210,12 @@ eduBR_erro_tool <- function(tipo, mensagem) {
   }
   structure(
     class = c(paste0("eduBR_", tipo), "eduBR_erro_tool", "error", "condition"),
-    list(message = mensagem, call = NULL, tipo = tipo)
+    list(message = mensagem, call = NULL, tipo = tipo, subtipo = subtipo)
   )
 }
 
-eduBR_abortar <- function(tipo, mensagem) {
-  stop(eduBR_erro_tool(tipo, mensagem))
+eduBR_abortar <- function(tipo, mensagem, subtipo = NULL) {
+  stop(eduBR_erro_tool(tipo, mensagem, subtipo = subtipo))
 }
 
 eduBR_mensagem_conexao <- function() {
@@ -257,6 +257,7 @@ eduBR_classificar_erro <- function(e, sessao = NULL) {
   subtipo <- NULL
   if (inherits(e, "eduBR_erro_tool")) {
     tipo <- e$tipo
+    subtipo <- e$subtipo
   } else if (grepl(paste0("statement timeout|canceling statement"),
                    msg, ignore.case = TRUE)) {
     tipo <- "limite_excedido"
@@ -735,7 +736,7 @@ eduBR_executar_tool <- function(sessao, nome, args, fun) {
       linhas = max(0L, as.integer(eduBR_orcamento_linhas_restantes(sessao)))
     )
     eduBR_ledger_registrar(
-      sessao, nome, args, 0L, duracao(), "limite_excedido", contar = FALSE
+      sessao, nome, args, 0L, duracao(), "limite_excedido:orcamento", contar = FALSE
     )
     return(eduBR_anti_vazamento(env))
   }
@@ -758,9 +759,19 @@ eduBR_executar_tool <- function(sessao, nome, args, fun) {
     chamadas = max(0L, as.integer(lim$max_chamadas) - led$n_chamadas),
     linhas = max(0L, as.integer(eduBR_orcamento_linhas_restantes(sessao)))
   )
+
+  if (is.null(env$erro)) {
+    erro_txt <- NA_character_
+    n_lin <- length(env$dados)
+  } else {
+    erro_txt <- env$erro$tipo
+    if (!is.null(env$erro$subtipo) && nzchar(as.character(env$erro$subtipo))) {
+      erro_txt <- paste0(erro_txt, ":", env$erro$subtipo)
+    }
+    n_lin <- 0L
+  }
   eduBR_ledger_registrar(
-    sessao, nome, args, length(env$dados), duracao(),
-    if (is.null(env$erro)) NA_character_ else env$erro$tipo
+    sessao, nome, args, n_lin, duracao(), erro_txt
   )
   env
 }
@@ -1108,8 +1119,10 @@ eduBR_tools_registro <- function() {
 #' - `metadados`: `grao`, `filtros`, `n`, `n_total`, `truncado`, `aviso`,
 #'   `handle`, `colunas_omitidas` e, em algumas ferramentas, `contexto`
 #'   (identificação do objeto consultado, ex.: a escola em `perfil_escola`);
-#' - `erro`: `null`, ou `{tipo, mensagem}` com `tipo` em
+#' - `erro`: `null`, ou `{tipo, mensagem, subtipo?}` com `tipo` em
 #'   `parametro_invalido`, `sem_dados`, `limite_excedido` ou `conexao`.
+#'   Quando `tipo == "limite_excedido"`, `subtipo` pode ser `orcamento`,
+#'   `timeout_consulta` ou `timeout_computo`.
 #'
 #' Nenhum retorno expõe nomes físicos de `schema.tabela`, SQL ou mensagens
 #' do Postgres. Cada chamada fica registrada no ledger da sessão (ver
