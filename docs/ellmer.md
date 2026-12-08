@@ -22,6 +22,7 @@ Toda resposta de tool é um JSON com `dados`, `metadados`, `erro`
 - **`aviso`**: pode coexistir com sucesso e com `erro` (ex.: truncamento já aplicado em parte dos dados, ou nota de uso). Priorize corrigir `erro` primeiro; em seguida leia `aviso` para ajustar filtros/encadeamento.
 - **`metadados.orcamento_restante`** (`chamadas`, `linhas`) indica o restante na sessão (P4.4). **`metadados.proximo_passo`** (quando presente) sugere a próxima tool/argumento/handle (P1.4); o `aviso` em prosa continua como fallback.
 - **`metadados.tipos`** (quando presente) lista colunas cuja serialização converteu tipos: hoje apenas `"<coluna>": "integer64->string"` (contagens/códigos grandes chegam como texto; converta para número antes de somar/dividir quando fizer sentido).
+- **Orçamento (`max_linhas_total`)**: conta **linhas devolvidas ao modelo** em cada chamada bem-sucedida. A criação de handles registra `handle_criado` no ledger mas **não** conta no orçamento (evita recontar reuso do handle). Exceção conhecida: coletas internas (ex.: `executar_regressao`) hoje não são contabilizadas separadamente (ver P4.6).
 - **Handles** (`metadados.handle` ou `dados` com ids) somem ao fim da sessão. Use `listar_handles` para inspecionar.
 
 ## Contexto por tool (exemplos)
