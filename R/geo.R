@@ -102,8 +102,8 @@ as_sf.eduBR <- function(x, geometry = "geometry", crs = 4674, n = NULL,
       }
     }
   }
-  sf::st_sf(cbind(df[setdiff(names(df), geometry), , drop = FALSE],
-                   .geom_tmp = sfc), sf_column_name = ".geom_tmp")
+  df[[geometry]] <- sfc
+  sf::st_as_sf(df, sf_column_name = geometry)
 }
 
 #' Reprojetar um objeto `sf` do eduBR
