@@ -21,6 +21,7 @@ Toda resposta de tool é um JSON com `dados`, `metadados`, `erro`
 - **`erro != null`**: a chamada falhou em termos de contrato/execução; `dados` pode ser `null` ou uma lista vazia (ou, em casos raros de erro parcial, pode vir com dados — trate `erro` como sinal de que o resultado não é confiável para prosseguir sem corrigir). O `tipo` segue o enum: `parametro_invalido`, `sem_dados`, `limite_excedido`, `conexao`.
 - **`aviso`**: pode coexistir com sucesso e com `erro` (ex.: truncamento já aplicado em parte dos dados, ou nota de uso). Priorize corrigir `erro` primeiro; em seguida leia `aviso` para ajustar filtros/encadeamento.
 - **`metadados.orcamento_restante`** (`chamadas`, `linhas`) indica o restante na sessão (P4.4). **`metadados.proximo_passo`** (quando presente) sugere a próxima tool/argumento/handle (P1.4); o `aviso` em prosa continua como fallback.
+- **`metadados.tipos`** (quando presente) lista colunas cuja serialização converteu tipos: hoje apenas `"<coluna>": "integer64->string"` (contagens/códigos grandes chegam como texto; converta para número antes de somar/dividir quando fizer sentido).
 - **Handles** (`metadados.handle` ou `dados` com ids) somem ao fim da sessão. Use `listar_handles` para inspecionar.
 
 ## Contexto por tool (exemplos)
@@ -148,7 +149,7 @@ Fonte: [`personas/especialista-ml.md`](personas/especialista-ml.md)
 | 2ª rodada, M5 | Tendência reproduzível | `tendencia_ideb_regiao` | coberto |
 | 2ª rodada, M6 | Compor features sem baixar tudo | `features_escola` | coberto |
 | 2ª rodada, M7 | Categóricas do IDEB | `ideb` | coberto |
-| M8/M20/M25 | `integer64` | todas (texto na fronteira JSON) | coberto (prompt orienta converter) |
+| M8/M20/M25 | `integer64` | todas (texto na fronteira JSON) | coberto (`metadados.tipos` lista colunas convertidas para `"integer64->string"`; prompts orientam converter) |
 | 3ª rodada, M9 | Cobertura do INSE | `catalogo`; `features_escola` (`media_inse`) | parcial: INSE histórico não existe (dados) |
 | 3ª rodada, M10 | Regressão IDEB × INSE reproduzível | `especificar_regressao` → `executar_regressao` | parcial: `regressao_inse()` não é tool; a regressão declarativa cobre o caso |
 | 3ª rodada, M11 | Vazamento/contemporaneidade INSE × IDEB | prompt (INSE é contexto, não alvo) | não coberto: INSE histórico (`inse_{t-1}`) bloqueado no pipeline |

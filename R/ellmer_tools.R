@@ -367,7 +367,8 @@ eduBR_valor_json <- function(v) {
   if (is.atomic(v) && length(v) == 1L && is.na(v)) NULL else v
 }
 
-# Data frame -> list(dados = <lista de registros>, omitidas = <colunas>).
+# Data frame -> list(dados = <lista de registros>, omitidas = <colunas>,
+# tipos_convertidos = <nomes_coluna -> "integer64->string">).
 # Remove geometria e PII institucional; integer64 -> string; datas ->
 # ISO-8601; fator -> texto; NA/NaN/Inf -> NULL.
 eduBR_serializar <- function(df) {
@@ -386,11 +387,21 @@ eduBR_serializar <- function(df) {
   omitidas <- nomes[geo | pii]
   df <- df[, !(geo | pii), drop = FALSE]
 
+  tipos_convertidos <- character(0)
+  if (length(df)) {
+    eh_i64 <- vapply(df, function(x) inherits(x, "integer64"), logical(1))
+    if (any(eh_i64)) {
+      tipos_convertidos <- stats::setNames(
+        rep("integer64->string", sum(eh_i64)), names(df)[eh_i64]
+      )
+    }
+  }
+
   cols <- lapply(df, eduBR_serializar_coluna)
   dados <- lapply(seq_len(nrow(df)), function(i) {
     lapply(cols, function(col) eduBR_valor_json(col[[i]]))
   })
-  list(dados = dados, omitidas = omitidas)
+  list(dados = dados, omitidas = omitidas, tipos_convertidos = tipos_convertidos)
 }
 
 # ---------------------------------------------------------------------------
@@ -458,7 +469,7 @@ eduBR_envelope <- function(dados = list(), grao = NULL, filtros = NULL,
                            truncado = FALSE, aviso = NULL, handle = NULL,
                            colunas_omitidas = character(0), erro = NULL,
                            contexto = NULL, proximo_passo = NULL,
-                           cobertura = NULL) {
+                           cobertura = NULL, tipos = NULL) {
   metadados <- list(
     envelope_versao = "1",
     grao = grao,
@@ -478,6 +489,9 @@ eduBR_envelope <- function(dados = list(), grao = NULL, filtros = NULL,
   }
   if (!is.null(cobertura) && length(cobertura)) {
     metadados$cobertura <- cobertura
+  }
+  if (!is.null(tipos) && length(tipos)) {
+    metadados$tipos <- as.list(tipos)
   }
   list(dados = dados, metadados = metadados, erro = erro)
 }
@@ -675,12 +689,15 @@ eduBR_montar_envelope <- function(sessao, res, n = NULL) {
   }
   aviso <- if (length(avisos)) paste(avisos, collapse = " ") else NULL
 
+  tipos_meta <- if (length(ser$tipos_convertidos)) ser$tipos_convertidos else NULL
+
   if (!length(ser$dados)) {
     env <- eduBR_envelope(
       dados = list(), grao = res$grao, filtros = res$filtros, n = 0L,
       n_total = 0L, aviso = aviso, handle = res$handle,
       colunas_omitidas = ser$omitidas, contexto = res$contexto,
       proximo_passo = res$proximo_passo, cobertura = cobertura,
+      tipos = tipos_meta,
       erro = list(
         tipo = "sem_dados",
         mensagem = paste0(
@@ -698,7 +715,7 @@ eduBR_montar_envelope <- function(sessao, res, n = NULL) {
     n = length(ser$dados), n_total = n_total, truncado = truncado,
     aviso = aviso, handle = res$handle, colunas_omitidas = ser$omitidas,
     contexto = res$contexto, proximo_passo = res$proximo_passo,
-    cobertura = cobertura
+    cobertura = cobertura, tipos = tipos_meta
   )
 }
 

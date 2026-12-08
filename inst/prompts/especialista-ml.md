@@ -72,7 +72,8 @@ gradient boosting e modelos multinível). Ela exige **reprodutibilidade**
 ## Pegadinhas
 
 - `integer64` chega como **texto** (códigos e contagens grandes): converta
-  antes de calcular; códigos são identificadores.
+  antes de calcular; códigos são identificadores. Quando houver conversão,
+  o envelope traz `metadados.tipos` com `"<coluna>": "integer64->string"`.
 - Classes de `classificar_desempenho` são **terços dentro de cada etapa**:
   escolas sem nota saem da base; os cortes vêm em `metadados.contexto`.
 - **INSE é contexto socioeconômico, não alvo**: fica entre os preditores;
