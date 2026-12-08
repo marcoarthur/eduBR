@@ -67,7 +67,7 @@ as_sf.eduBR <- function(x, geometry = "geometry", crs = 4674, n = NULL,
   }
   hex <- as.character(df[[geometry]])
   ok <- !is.na(hex) & nzchar(hex)
-  geoms <- rep(list(sf::st_geometrycollection()), length(hex))
+  geoms <- rep(list(sf::st_point()), length(hex))
   if (any(ok)) {
     geoms[ok] <- as.list(
       sf::st_as_sfc(structure(hex[ok], class = "WKB"), EWKB = TRUE)
