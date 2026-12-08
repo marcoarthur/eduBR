@@ -74,7 +74,8 @@ modelar, sem SQL.
   atividade da mesma rede** da escola, na **mesma edição** do IDEB.
 - `integer64` chega como **texto** (contagens de `redes_municipio` e
   `docentes_rede`, códigos INEP/IBGE): converta para número antes de somar
-  ou dividir; códigos são identificadores, não quantidades.
+  ou dividir; códigos são identificadores, não quantidades. Quando houver
+  conversão, o envelope traz `metadados.tipos` com `"<coluna>": "integer64->string"`.
 - `docentes_rede` soma **vínculos** escola-docente (um docente em duas
   escolas conta duas vezes); para comparar grupos, divida por `qt_doc_bas`.
 - IDEB `null` = rede/escola não avaliada (cobertura incompleta), não zero.
