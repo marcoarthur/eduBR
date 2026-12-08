@@ -193,7 +193,7 @@ test_that("orçamento: max_chamadas e max_linhas_total", {
   expect_equal(executou, 2L)
   led <- ledger(tools)
   expect_equal(nrow(led), 3L)
-  expect_equal(led$erro[3], "limite_excedido")
+  expect_equal(led$erro[3], "limite_excedido:orcamento")
 
   tools <- ferramentas_edubr("fake_con",
                              limites = list(max_linhas_total = 10))
