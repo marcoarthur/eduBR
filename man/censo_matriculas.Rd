@@ -4,12 +4,15 @@
 \alias{censo_matriculas}
 \title{Microdados do Censo de Matrículas}
 \usage{
-censo_matriculas(con, escola_id = NULL)
+censo_matriculas(con, escola_id = NULL, ano = NULL)
 }
 \arguments{
 \item{con}{Conexão criada por \code{\link[=conecta]{conecta()}}.}
 
-\item{escola_id}{Filtro opcional pelo código INEP da escola (\code{co_entidade}).}
+\item{escola_id}{Código INEP da escola (\code{co_entidade}).}
+
+\item{ano}{Filtro opcional pelo ano do Censo (\code{nu_ano_censo}). Se \code{NULL},
+retorna todos os anos disponíveis (série).}
 }
 \value{
 Objeto S3 de classe \code{eduBR_censo}.
@@ -21,7 +24,7 @@ A consulta é preguiçosa; materialize com \code{\link[tibble:as_tibble]{as_tibb
 \examples{
 \dontrun{
 con <- conecta()
-censo_matriculas(con, escola_id = "35012345")
+censo_matriculas(con, escola_id = "35012345", ano = 2025)
 }
 
 }

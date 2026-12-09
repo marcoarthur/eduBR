@@ -4,12 +4,15 @@
 \alias{censo_escolar}
 \title{Microdados do Censo Escolar}
 \usage{
-censo_escolar(con, escola_id = NULL)
+censo_escolar(con, escola_id = NULL, ano = NULL)
 }
 \arguments{
 \item{con}{Conexão criada por \code{\link[=conecta]{conecta()}}.}
 
 \item{escola_id}{Filtro opcional pelo código INEP da escola (\code{co_entidade}).}
+
+\item{ano}{Filtro opcional pelo ano do Censo (\code{nu_ano_censo}). Se \code{NULL},
+retorna todos os anos disponíveis (série).}
 }
 \value{
 Objeto S3 de classe \code{eduBR_censo}.
@@ -22,7 +25,7 @@ características da escola). A consulta é preguiçosa; materialize com
 \examples{
 \dontrun{
 con <- conecta()
-censo_escolar(con, escola_id = "35012345")
+censo_escolar(con, escola_id = "35012345", ano = 2025)
 }
 
 }
