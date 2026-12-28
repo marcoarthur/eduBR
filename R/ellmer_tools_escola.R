@@ -10,8 +10,29 @@
 # ---------------------------------------------------------------------------
 # Validação de argumentos
 
-# Edições bienais do IDEB.
-eduBR_edicoes_ideb <- function() seq(2005L, 2023L, by = 2L)
+#' Edições do IDEB conhecidas pelo eduBR
+#'
+#' A última edição do IDEB carregada no banco fica num só lugar: as listas,
+#' as mensagens e os padrões das ferramentas derivam dela (a edição 2025
+#' entrou em 2026-12; antes, 2023 estava repetido em cada ferramenta).
+#' Consumidores (como o EduMaps) usam estas funções para não repetir o ano.
+#'
+#' @return `eduBR_ultima_edicao_ideb()`: a edição mais recente (inteiro).
+#'   `eduBR_edicoes_ideb()`: as edições bienais, de 2005 até ela.
+#' @examples
+#' eduBR_ultima_edicao_ideb()
+#' eduBR_edicoes_ideb()
+#' @export
+eduBR_ultima_edicao_ideb <- function() 2025L
+
+#' @rdname eduBR_ultima_edicao_ideb
+#' @export
+eduBR_edicoes_ideb <- function() seq(2005L, eduBR_ultima_edicao_ideb(), by = 2L)
+
+# "2005 a 2025" (texto das descrições e mensagens).
+eduBR_faixa_edicoes_ideb <- function(sep = " a ") {
+  paste0("2005", sep, eduBR_ultima_edicao_ideb())
+}
 
 # Etapas do IDEB aceitas pelas tools.
 eduBR_etapas_ideb <- function() c("fundamental_i", "fundamental_ii", "ensino_medio")
@@ -73,9 +94,10 @@ eduBR_validar_ano_ideb <- function(ano_ideb) {
       sprintf(
         paste0(
           "`ano_ideb` inv\u00e1lido: %s. O IDEB \u00e9 bienal; use uma edi\u00e7\u00e3o entre ",
-          "2005 e 2023 (%s) ou omita para usar a mais recente da escola."
+          "2005 e %s (%s) ou omita para usar a mais recente da escola."
         ),
         eduBR_valor_texto(ano_ideb),
+        eduBR_ultima_edicao_ideb(),
         paste(eduBR_edicoes_ideb(), collapse = ", ")
       )
     )
@@ -154,7 +176,7 @@ eduBR_arg_escola_id <- function() {
 eduBR_arg_ano_ideb <- function() {
   ellmer::type_integer(
     paste0(
-      "Edi\u00e7\u00e3o do IDEB (bienal: 2005, 2007, ..., 2023). Omita para usar, ",
+      "Edi\u00e7\u00e3o do IDEB (bienal: 2005, 2007, ..., ", eduBR_ultima_edicao_ideb(), "). Omita para usar, ",
       "em cada etapa, a edi\u00e7\u00e3o mais recente com nota da escola."
     ),
     required = FALSE
@@ -303,7 +325,7 @@ eduBR_tool_serie_ideb_escola <- function(sessao) {
     sessao, "serie_ideb_escola", fun,
     descricao = paste0(
       "S\u00e9rie hist\u00f3rica do IDEB de uma escola, uma linha por etapa e edi\u00e7\u00e3o ",
-      "(bienal, 2005 a 2023), com o IDEB observado e, quando houver, a nota ",
+      "(bienal, ", eduBR_faixa_edicoes_ideb(), "), com o IDEB observado e, quando houver, a nota ",
       "m\u00e9dia SAEB (`nota_media`). Responde \"melhoramos no IDEB?\" e \"qual ",
       "a tend\u00eancia da escola?\". Cuidados: compare s\u00f3 edi\u00e7\u00f5es da MESMA ",
       "etapa (fundamental_i, fundamental_ii e ensino_medio t\u00eam escalas de ",

@@ -1,6 +1,6 @@
 Package: eduBR
 Title: Acesso de Alto Nível a Dados Educacionais Brasileiros
-Version: 0.0.0.9000
+Version: 0.1.0
 Authors@R: 
     person("Marco", "Silva", , "arthurpbs@gmail.com", role = c("aut", "cre"))
 Description: Biblioteca de alto nível para explorar a base pública do

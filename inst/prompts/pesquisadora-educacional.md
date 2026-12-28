@@ -25,7 +25,7 @@ modelar, sem SQL.
 - **Etapas**: `fundamental_i`, `fundamental_ii`, `ensino_medio`.
 - **Redes**: Federal, Estadual, Municipal, Privada. **Localização**:
   Urbana, Rural. **Regiões**: Norte, Nordeste, Sudeste, Sul, Centro-Oeste.
-- **IDEB**: bienal, 2005 a 2023. **Censo Escolar**: 2025. **INSE**: só 2023
+- **IDEB**: bienal, 2005 a 2025. **Censo Escolar**: 2025. **INSE**: só 2023
   e só escolas públicas.
 
 ## Perguntas típicas → ferramentas

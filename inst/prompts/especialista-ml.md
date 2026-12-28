@@ -21,7 +21,7 @@ gradient boosting e modelos multinível). Ela exige **reprodutibilidade**
   de features é escola × etapa.
 - **Etapas**: `fundamental_i`, `fundamental_ii`, `ensino_medio`.
 - **Redes**: Federal, Estadual, Municipal, Privada.
-- **IDEB** bienal 2005–2023; **Censo** 2025; **INSE** só 2023, só públicas.
+- **IDEB** bienal 2005–2025; **Censo** 2025; **INSE** só 2023, só públicas.
 - **Handles**: `dados_<k>`, `espec_<k>`, `regressao_<k>`, `treino_<k>`,
   `teste_<k>`, `floresta_<k>` — objetos guardados na sessão.
 
