@@ -8,7 +8,9 @@ Primeira versão numerada. Daqui em diante, cada mudança que um consumidor
 
 * As edições do IDEB vão até 2025. A última edição fica num só lugar,
   `eduBR_ultima_edicao_ideb()`: a lista de edições aceitas, as mensagens e as
-  descrições das ferramentas derivam dela.
+  descrições das ferramentas derivam dela. `eduBR_ultima_edicao_ideb()` e
+  `eduBR_edicoes_ideb()` são exportadas, para os consumidores não repetirem o
+  ano.
 * `ideb_agregado` e `regressao_escolas` usam a edição mais recente quando o ano
   não é informado (antes, 2023 fixo).
 * IVET, INSE e as covariáveis de pesquisa seguem com 2023 por padrão (o INSE só

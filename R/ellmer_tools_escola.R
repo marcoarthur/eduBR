@@ -10,10 +10,23 @@
 # ---------------------------------------------------------------------------
 # Validação de argumentos
 
-# Edições bienais do IDEB. A última edição carregada no banco fica num só
-# lugar: as listas, as mensagens e os padrões das tools derivam dela (a
-# edição 2025 entrou em 2026-12; antes, 2023 estava repetido em cada tool).
+#' Edições do IDEB conhecidas pelo eduBR
+#'
+#' A última edição do IDEB carregada no banco fica num só lugar: as listas,
+#' as mensagens e os padrões das ferramentas derivam dela (a edição 2025
+#' entrou em 2026-12; antes, 2023 estava repetido em cada ferramenta).
+#' Consumidores (como o EduMaps) usam estas funções para não repetir o ano.
+#'
+#' @return `eduBR_ultima_edicao_ideb()`: a edição mais recente (inteiro).
+#'   `eduBR_edicoes_ideb()`: as edições bienais, de 2005 até ela.
+#' @examples
+#' eduBR_ultima_edicao_ideb()
+#' eduBR_edicoes_ideb()
+#' @export
 eduBR_ultima_edicao_ideb <- function() 2025L
+
+#' @rdname eduBR_ultima_edicao_ideb
+#' @export
 eduBR_edicoes_ideb <- function() seq(2005L, eduBR_ultima_edicao_ideb(), by = 2L)
 
 # "2005 a 2025" (texto das descrições e mensagens).
