@@ -20,7 +20,7 @@ eduBR_tool_ideb_agregado <- function(sessao) {
       )
     }
     nivel <- eduBR_validar_enum(nivel %||% "uf", "nivel", eduBR_niveis_agregado())
-    ano <- eduBR_validar_edicao(ano %||% 2023L, "ano")
+    ano <- eduBR_validar_edicao(ano %||% eduBR_ultima_edicao_ideb(), "ano")
     rede <- eduBR_validar_rede(rede)
     uf <- eduBR_validar_uf(uf)
     regiao <- eduBR_validar_regiao(regiao)
@@ -76,7 +76,7 @@ eduBR_tool_ideb_agregado <- function(sessao) {
       "macrorregi\u00e3o ou munic\u00edpio \u2014 opcionalmente tamb\u00e9m por rede ",
       "(`por_rede = true`) \u2014 com `ideb_medio` (m\u00e9dia simples das escolas com ",
       "nota), `escolas_com_nota` e `escolas`. Exige `etapa` e usa UMA edi\u00e7\u00e3o ",
-      "(`ano`, padr\u00e3o 2023): s\u00f3 compare dentro da mesma etapa e edi\u00e7\u00e3o. ",
+      "(`ano`, padr\u00e3o ", eduBR_ultima_edicao_ideb(), ", a mais recente): s\u00f3 compare dentro da mesma etapa e edi\u00e7\u00e3o. ",
       "Filtros: `rede` (Estadual, Federal, Municipal, Privada), `uf`, `regiao`. ",
       "Use esta ferramenta em vez de `ideb` quando a pergunta for sobre ",
       "m\u00e9dias por territ\u00f3rio (a `ideb` devolve escolas e chega cortada). ",
@@ -89,7 +89,7 @@ eduBR_tool_ideb_agregado <- function(sessao) {
         "Agrupar por uf (padr\u00e3o), regiao ou municipio.", required = FALSE
       ),
       ano = ellmer::type_integer(
-        "Edi\u00e7\u00e3o do IDEB (bienal, padr\u00e3o 2023).", required = FALSE
+        paste0("Edi\u00e7\u00e3o do IDEB (bienal, padr\u00e3o ", eduBR_ultima_edicao_ideb(), ")."), required = FALSE
       ),
       rede = eduBR_arg_rede(),
       uf = eduBR_arg_uf("Filtra uma UF (ex.: \"SP\"); \u00fatil com nivel = municipio."),

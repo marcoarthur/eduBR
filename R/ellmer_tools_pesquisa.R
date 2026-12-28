@@ -106,8 +106,8 @@ eduBR_validar_edicao <- function(x, nome) {
     eduBR_abortar(
       "parametro_invalido",
       sprintf(
-        "`%s` inv\u00e1lido: %s. O IDEB \u00e9 bienal; use uma edi\u00e7\u00e3o entre 2005 e 2023 (%s).",
-        nome, eduBR_valor_texto(x),
+        "`%s` inv\u00e1lido: %s. O IDEB \u00e9 bienal; use uma edi\u00e7\u00e3o entre 2005 e %s (%s).",
+        nome, eduBR_valor_texto(x), eduBR_ultima_edicao_ideb(),
         paste(eduBR_edicoes_ideb(), collapse = ", ")
       )
     )
@@ -407,7 +407,7 @@ eduBR_tool_ideb <- function(sessao) {
     sessao, "ideb", fun,
     descricao = paste0(
       "IDEB observado por escola, uma linha por escola \u00d7 etapa \u00d7 edi\u00e7\u00e3o ",
-      "(bienal, 2005 a 2023; ensino m\u00e9dio por escola s\u00f3 nas edi\u00e7\u00f5es ",
+      "(bienal, ", eduBR_faixa_edicoes_ideb(), "; ensino m\u00e9dio por escola s\u00f3 nas edi\u00e7\u00f5es ",
       "recentes), com taxas de aprova\u00e7\u00e3o, notas SAEB de matem\u00e1tica e ",
       "portugu\u00eas, nota m\u00e9dia padronizada, IDEB observado e a meta ",
       "projetada. Use para recortes por UF, munic\u00edpio, rede, etapa e ",
@@ -427,7 +427,7 @@ eduBR_tool_ideb <- function(sessao) {
       etapa = eduBR_arg_etapa("Etapa do IDEB."),
       rede = eduBR_arg_rede(),
       ano = ellmer::type_integer(
-        "Edi\u00e7\u00e3o do IDEB (bienal: 2005, 2007, ..., 2023).",
+        paste0("Edi\u00e7\u00e3o do IDEB (bienal: 2005, 2007, ..., ", eduBR_ultima_edicao_ideb(), ")."),
         required = FALSE
       ),
       n = eduBR_arg_n(20L)

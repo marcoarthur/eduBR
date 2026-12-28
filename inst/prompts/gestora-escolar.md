@@ -22,7 +22,7 @@ onde está acima ou abaixo da média, com quem se parece e se melhorou no IDEB.
   `fundamental_ii` (anos finais, 6º ao 9º ano), `ensino_medio`.
 - **Redes**: Municipal, Estadual, Federal, Privada.
 - **IDEB**: nota de 0 a 10 que junta aprovação e desempenho na prova SAEB;
-  sai a cada dois anos (edições 2005 a 2023).
+  sai a cada dois anos (edições 2005 a 2025).
 - **Censo Escolar**: infraestrutura, matrículas e docentes (ano de
   referência 2025).
 - **Scores**: notas de 0 a 10 de presença de recursos (infraestrutura,

@@ -463,7 +463,9 @@ test_that("ideb_agregado: média por UF/região/município na mesma edição (#8
     rede = c("Municipal", "Municipal", "Estadual", "Municipal", "Estadual",
              "Municipal", "Municipal", "Municipal"),
     etapa = c(rep("fundamental_i", 7), "fundamental_ii"),
-    ano = c(2023L, 2023L, 2023L, 2023L, 2023L, 2023L, 2021L, 2023L),
+    # A edição padrão é a mais recente (eduBR_ultima_edicao_ideb()).
+    ano = c(rep(eduBR_ultima_edicao_ideb(), 6), eduBR_ultima_edicao_ideb() - 2L,
+            eduBR_ultima_edicao_ideb()),
     ideb_observado = c(4, 5, 6, 6, NA, 8, 9, 3)
   )
   local_mocked_bindings(eduBR_tbl = function(con, nome) ideb_fake)
@@ -475,10 +477,10 @@ test_that("ideb_agregado: média por UF/região/município na mesma edição (#8
   uf <- vapply(r$dados, `[[`, character(1), "sg_uf")
   expect_equal(uf, c("AC", "SP"))
   ac <- r$dados[[1]]
-  expect_equal(ac$ideb_medio, 5)            # 4, 5, 6 (2023, fund. I)
+  expect_equal(ac$ideb_medio, 5)            # 4, 5, 6 (última edição, fund. I)
   expect_equal(ac$escolas, 3)
   sp <- r$dados[[2]]
-  expect_equal(sp$ideb_medio, 7)            # 6 e 8; NA fora; 2021 fora
+  expect_equal(sp$ideb_medio, 7)            # 6 e 8; NA fora; edição anterior fora
   expect_equal(sp$escolas_com_nota, 2)
   expect_equal(sp$escolas, 3)
 
@@ -503,4 +505,25 @@ test_that("ideb_agregado: média por UF/região/município na mesma edição (#8
   expect_equal(e$erro$tipo, "parametro_invalido")
   expect_false("ideb_agregado" %in%
                  names(ferramentas_edubr("fake_con", persona = "gestora-escolar")))
+})
+
+test_that("edições do IDEB vão até a última carregada (2025) e ela é o padrão", {
+  expect_equal(eduBR_ultima_edicao_ideb(), 2025L)
+  expect_equal(eduBR_edicoes_ideb(), seq(2005L, 2025L, by = 2L))
+  expect_equal(eduBR_validar_edicao(2025L, "ano"), 2025L)
+  e <- tryCatch(eduBR_validar_edicao(2027L, "ano"), error = function(e) e)
+  expect_match(conditionMessage(e), "entre 2005 e 2025", fixed = TRUE)
+
+  ideb_fake <- tibble::tibble(
+    id_escola = 1:3, sg_uf = "AC", co_municipio = 1L, no_municipio = "A",
+    rede = "Municipal", etapa = "fundamental_i",
+    ano = c(2023L, 2025L, 2025L), ideb_observado = c(9, 4, 6)
+  )
+  local_mocked_bindings(eduBR_tbl = function(con, nome) ideb_fake)
+  tools <- ferramentas_edubr("fake_con", persona = "pesquisadora-educacional")
+  r <- eduBR_envelope_de(tools$ideb_agregado(etapa = "fundamental_i"))
+  expect_equal(r$metadados$filtros$ano, 2025L)
+  expect_equal(r$dados[[1]]$ideb_medio, 5)  # só 2025 (4 e 6)
+  r <- eduBR_envelope_de(tools$ideb_agregado(etapa = "fundamental_i", ano = 2023L))
+  expect_equal(r$dados[[1]]$ideb_medio, 9)
 })

@@ -24,7 +24,7 @@ eduBR_tool_regressao_escolas <- function(sessao) {
                   ano = NULL, ano_ideb = NULL, ativas = NULL,
                   modelo = "linear") {
     cv <- f_cov(uf = uf, rede = rede, ano = ano %||% 2025L,
-                ano_ideb = ano_ideb %||% 2023L, ativas = ativas, n = 1L)
+                ano_ideb = ano_ideb %||% eduBR_ultima_edicao_ideb(), ativas = ativas, n = 1L)
     es <- f_esp(outcome = outcome, predictors = predictors, cuts = cuts,
                 modelo = modelo, dados_id = cv$handle)
     ex <- f_exe(espec_id = es$handle)
@@ -57,7 +57,7 @@ eduBR_tool_regressao_escolas <- function(sessao) {
     descricao = paste0(
       "Regress\u00e3o por escola em UMA chamada (prefira esta ferramenta): monta a ",
       "base escola \u00d7 covari\u00e1veis do recorte (`uf`, `rede`, Censo 2025, ",
-      "IDEB 2023, s\u00f3 escolas em atividade), ajusta o desfecho contra os ",
+      "IDEB ", eduBR_ultima_edicao_ideb(), ", s\u00f3 escolas em atividade), ajusta o desfecho contra os ",
       "preditores para cada combina\u00e7\u00e3o de `cuts` e devolve os COEFICIENTES ",
       "(`dados`: cortes, `termo`, `estimativa`, `erro_padrao`, `p_valor`) e, em ",
       "`metadados.contexto`, as M\u00c9TRICAS por corte (`n`, `r2`, `r2_ajustado`; ",
@@ -89,7 +89,7 @@ eduBR_tool_regressao_escolas <- function(sessao) {
         "Ano do Censo (padr\u00e3o 2025).", required = FALSE
       ),
       ano_ideb = ellmer::type_integer(
-        "Edi\u00e7\u00e3o do IDEB (padr\u00e3o 2023).", required = FALSE
+        paste0("Edi\u00e7\u00e3o do IDEB (padr\u00e3o ", eduBR_ultima_edicao_ideb(), ")."), required = FALSE
       ),
       ativas = ellmer::type_boolean(
         "S\u00f3 escolas em atividade? Padr\u00e3o true.", required = FALSE
